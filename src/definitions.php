@@ -62,6 +62,7 @@ use PublishPress\Hub\Infrastructure\AdminMenu\AdminMenuService;
 use PublishPress\Hub\Infrastructure\Cache\CacheService;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\EddSubscriptionAdapter;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseActivationService;
+use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseConnectionDiagnostics;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseDeactivationService;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseInfoService;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseStatusValidator;
@@ -289,6 +290,13 @@ return [
             $container->get(AbstractDependencies::PLUGIN_FAMILY_REPOSITORY)
         ),
 
+    AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS =>
+        fn(ContainerInterface $container) => new LicenseConnectionDiagnostics(
+            $container->get(AbstractDependencies::OPTIONS_ADAPTER),
+            $container->get(AbstractDependencies::DEBUG_LOG_SERVICE),
+            $container->get(AbstractDependencies::PLUGIN_VERSION)
+        ),
+
     AbstractDependencies::LICENSE_ACTIVATION_SERVICE =>
         function (ContainerInterface $container) {
             $eddSubscriptionApiUrl = $container->get(AbstractDependencies::EDD_SUBSCRIPTION_API_URL);
@@ -313,7 +321,8 @@ return [
                 $siteUrl,
                 $container->get(AbstractDependencies::REMOTE_SERVICE),
                 $container->get(AbstractDependencies::CACHE_SERVICE),
-                $requestHeaders
+                $requestHeaders,
+                $container->get(AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS)
             );
         },
 
@@ -341,7 +350,8 @@ return [
                 $siteUrl,
                 $container->get(AbstractDependencies::REMOTE_SERVICE),
                 $container->get(AbstractDependencies::CACHE_SERVICE),
-                $requestHeaders
+                $requestHeaders,
+                $container->get(AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS)
             );
         },
 
@@ -372,7 +382,8 @@ return [
                 $siteUrl,
                 $container->get(AbstractDependencies::REMOTE_SERVICE),
                 $container->get(AbstractDependencies::CACHE_SERVICE),
-                $requestHeaders
+                $requestHeaders,
+                $container->get(AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS)
             );
         },
 
@@ -399,7 +410,8 @@ return [
                 $eddSubscriptionApiUrl,
                 $siteUrl,
                 $container->get(AbstractDependencies::REMOTE_SERVICE),
-                $requestHeaders
+                $requestHeaders,
+                $container->get(AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS)
             );
         },
 

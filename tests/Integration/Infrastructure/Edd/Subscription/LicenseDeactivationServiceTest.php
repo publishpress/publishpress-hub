@@ -90,7 +90,7 @@ class LicenseDeactivationServiceTest extends WPTestCase
             ->willReturn($response);
 
         $this->remoteService
-            ->expects($this->exactly(2))
+            ->expects($this->once())
             ->method('getResponseStatusCode')
             ->with($response)
             ->willReturn(200);
@@ -148,9 +148,9 @@ class LicenseDeactivationServiceTest extends WPTestCase
 
         $this->remoteService
             ->expects($this->once())
-            ->method('getCloudflareRayId')
+            ->method('getResponseHeaders')
             ->with($response)
-            ->willReturn('12345-XYZ');
+            ->willReturn(['cf-ray' => '12345-XYZ']);
 
         $this->expectException(RemoteAccessDeniedException::class);
 
@@ -180,9 +180,9 @@ class LicenseDeactivationServiceTest extends WPTestCase
 
         $this->remoteService
             ->expects($this->once())
-            ->method('getCloudflareRayId')
+            ->method('getResponseHeaders')
             ->with($response)
-            ->willReturn(null);
+            ->willReturn([]);
 
         $this->expectException(RemoteAccessDeniedException::class);
 
@@ -205,7 +205,7 @@ class LicenseDeactivationServiceTest extends WPTestCase
             ->willReturn($response);
 
         $this->remoteService
-            ->expects($this->exactly(2))
+            ->expects($this->once())
             ->method('getResponseStatusCode')
             ->with($response)
             ->willReturn(500);

@@ -132,6 +132,8 @@ abstract class AbstractDependencies
 
     public const LICENSE_ACTIVATION_SERVICE = 'publishpress-hub.infrastructure.edd.license-activation.service';
 
+    public const LICENSE_CONNECTION_DIAGNOSTICS = 'publishpress-hub.infrastructure.edd.license-connection-diagnostics';
+
     public const VERSION_CHECK_SERVICE = 'publishpress-hub.infrastructure.edd.version-check.service';
 
     public const LICENSE_STATUS_VALIDATOR = 'publishpress-hub.infrastructure.edd.license-status-validator';
