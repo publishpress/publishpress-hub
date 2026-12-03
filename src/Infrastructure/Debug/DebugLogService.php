@@ -129,12 +129,14 @@ class DebugLogService
         }
 
         // Keep truncation and appending under the same lock.
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Opening a local stream is required to lock rotation and append together.
         $stream = fopen($path, 'c+b');
         if ($stream === false) {
             return;
         }
 
         try {
+            // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_flock -- The local log must remain locked during rotation and append.
             if (!flock($stream, LOCK_EX)) {
                 return;
             }
@@ -143,16 +145,21 @@ class DebugLogService
             if ($size + $entrySize > self::MAX_LOG_SIZE_BYTES) {
                 $keep = min(intdiv(self::MAX_LOG_SIZE_BYTES, 2), self::MAX_LOG_SIZE_BYTES - $entrySize, $size);
                 $tail = self::readTail($stream, $size, $keep);
+                // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_ftruncate -- Truncate the already locked local stream.
                 if (!rewind($stream) || !ftruncate($stream, 0)) {
                     return;
                 }
+                // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_fwrite -- Retain the bounded tail while holding the same lock.
                 fwrite($stream, $tail);
             }
 
             fseek($stream, 0, SEEK_END);
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_fwrite -- Append while holding the same lock.
             fwrite($stream, $entry);
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_chmod, WordPressVIPMinimum.Functions.RestrictedFunctions.chmod_chmod -- Keep the local debug log private.
             chmod($path, 0600);
         } finally {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the local stream and release its lock.
             fclose($stream);
         }
     }
@@ -173,12 +180,14 @@ class DebugLogService
             return '';
         }
 
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- The local stream allows a locked, bounded read.
         $stream = fopen($logFilePath, 'rb');
         if ($stream === false) {
             return '';
         }
 
         try {
+            // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_flock -- Keep the log stable during the bounded read.
             if (!flock($stream, LOCK_SH)) {
                 return '';
             }
@@ -187,6 +196,7 @@ class DebugLogService
 
             return self::readTail($stream, $size, min($size, self::MAX_LOG_SIZE_BYTES));
         } finally {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the local stream and release its lock.
             fclose($stream);
         }
     }

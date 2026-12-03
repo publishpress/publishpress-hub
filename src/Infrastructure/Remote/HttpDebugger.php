@@ -14,9 +14,8 @@ declare(strict_types=1);
 
 namespace PublishPress\Hub\Infrastructure\Remote;
 
-use WP_Error;
-
 use PublishPress\Hub\Infrastructure\Debug\DebugLogService;
+use WP_Error;
 
 \defined('ABSPATH') || exit;
 
