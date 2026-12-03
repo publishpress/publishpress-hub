@@ -213,6 +213,10 @@ abstract class AbstractDependencies
 
     public const PLUGINS_DASHBOARD_CONTROLLER = 'publishpress-hub.presentation.plugins-dashboard.controller';
 
+    public const SUPPORT_PAGE_CONTROLLER = 'publishpress-hub.presentation.support-page.controller';
+    public const REST_API_SUPPORT_CONTROLLER = 'publishpress-hub.presentation.rest-api.support.controller';
+    public const SUPPORT_TICKET_SERVICE = 'publishpress-hub.application.support-ticket.service';
+
     public const SETTINGS_PAGE_CONTROLLER = 'publishpress-hub.presentation.settings-page.controller';
 
     public const MCP_SETUP_SERVICE = 'publishpress-hub.application.mcp.setup.service';
