@@ -101,7 +101,7 @@ class LicenseInfoServiceTest extends WPTestCase
             ->willReturn($response);
 
         $this->remoteService
-            ->expects($this->exactly(2))
+            ->expects($this->once())
             ->method('getResponseStatusCode')
             ->with($response)
             ->willReturn(200);
@@ -177,7 +177,7 @@ class LicenseInfoServiceTest extends WPTestCase
             ->willReturn($response);
 
         $this->remoteService
-            ->expects($this->exactly(2))
+            ->expects($this->once())
             ->method('getResponseStatusCode')
             ->willReturn(200);
 

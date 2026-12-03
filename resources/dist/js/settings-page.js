@@ -948,7 +948,8 @@ __webpack_require__.r(__webpack_exports__);
 
 
 const {
-  debugModeEnabled: initialDebugMode
+  debugModeEnabled: initialDebugMode,
+  licenseConnectionFailures = []
 } = window.ppHubSettingsPageConfig || {};
 const DiagnosticsTabComponent = () => {
   const [debugMode, setDebugMode] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(Boolean(initialDebugMode));
@@ -989,6 +990,14 @@ const DiagnosticsTabComponent = () => {
     isDismissible: true,
     onRemove: () => setNotice(null)
   }, notice.message), /*#__PURE__*/React.createElement("div", {
+    className: "pp-hub-diagnostics-tab__section"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "pp-hub-diagnostics-tab__section-title"
+  }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('Recent license connection failures', 'publishpress-hub')), licenseConnectionFailures.length === 0 ? /*#__PURE__*/React.createElement("p", null, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('No license connection failures recorded.', 'publishpress-hub')) : /*#__PURE__*/React.createElement("ul", null, licenseConnectionFailures.map((record, index) => /*#__PURE__*/React.createElement("li", {
+    key: index
+  }, /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", null, /*#__PURE__*/React.createElement("time", {
+    dateTime: record.time_utc
+  }, record.time_utc), ' (', record.edd_action, ", ", record.class, ')'), /*#__PURE__*/React.createElement("pre", null, JSON.stringify(record, null, 2))))))), /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-diagnostics-tab__section"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "pp-hub-diagnostics-tab__section-title"

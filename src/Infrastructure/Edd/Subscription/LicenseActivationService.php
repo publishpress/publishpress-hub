@@ -17,8 +17,10 @@ namespace PublishPress\Hub\Infrastructure\Edd\Subscription;
 use PublishPress\Hub\Domain\Plugin\Exception\LicenseActivationException;
 use PublishPress\Hub\Domain\Plugin\Exception\LicenseServerInvalidResponseException;
 use PublishPress\Hub\Infrastructure\Cache\Contract\CacheServiceInterface;
+use PublishPress\Hub\Infrastructure\Debug\DebugLogService;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\Contract\LicenseActivationServiceInterface;
 use PublishPress\Hub\Infrastructure\Remote\Contract\RemoteServiceInterface;
+use PublishPress\Hub\Infrastructure\WP\Options\WPOptionsAdapter;
 
 \defined('ABSPATH') || exit;
 
@@ -29,6 +31,8 @@ class LicenseActivationService implements LicenseActivationServiceInterface
     private string $siteUrl;
 
     private RemoteServiceInterface $remoteService;
+
+    private LicenseConnectionDiagnostics $diagnostics;
 
     private CacheServiceInterface $cacheService;
 
@@ -54,13 +58,20 @@ class LicenseActivationService implements LicenseActivationServiceInterface
         string $siteUrl,
         RemoteServiceInterface $remoteService,
         CacheServiceInterface $cacheService,
-        array $requestHeaders
+        array $requestHeaders,
+        ?LicenseConnectionDiagnostics $diagnostics = null
     ) {
         $this->eddSubscriptionApiUrl = $eddSubscriptionApiUrl;
         $this->siteUrl = $siteUrl;
         $this->remoteService = $remoteService;
         $this->cacheService = $cacheService;
         $this->requestHeaders = $requestHeaders;
+        $options = new WPOptionsAdapter();
+        $this->diagnostics = $diagnostics ?? new LicenseConnectionDiagnostics(
+            $options,
+            new DebugLogService($options),
+            defined('PUBLISHPRESS_HUB_VERSION') ? PUBLISHPRESS_HUB_VERSION : ''
+        );
     }
 
     /**
@@ -107,26 +118,13 @@ class LicenseActivationService implements LicenseActivationServiceInterface
                 $requestArgs
             );
 
-            // Handle WordPress HTTP API errors (network failures, timeouts, DNS issues)
-            if (is_wp_error($response)) {
-                throw new LicenseActivationException([
-                    'error_message' => esc_html($response->get_error_message()),
-                    'operation' => esc_html($operation),
-                ]);
-            }
-
-            // Validate HTTP status code (403 for Cloudflare blocks, non-200 for other errors)
-            $this->handlePossibleInvalidResponse($response, $operation);
-
-            $data = $this->remoteService->getDecodedBodyFromResponse($response);
-
-            // Ensure response contains required 'license' field with activation status
-            // Without this field, we cannot determine if activation succeeded
-            if (empty($data) || !isset($data['license'])) {
-                throw new LicenseServerInvalidResponseException([
-                    'operation' => esc_html($operation),
-                ]);
-            }
+            $data = $this->diagnostics->decode(
+                $response,
+                $this->remoteService,
+                $this->eddSubscriptionApiUrl,
+                $operation,
+                LicenseActivationException::class
+            );
 
             // Cache successful response to prevent duplicate activation attempts
             // Short TTL (10 seconds) allows quick retry if user clicks button multiple times
@@ -134,42 +132,5 @@ class LicenseActivationService implements LicenseActivationServiceInterface
         }
 
         return $data;
-    }
-
-    /**
-     * Handle possible invalid response.
-     *
-     * @param array<string, mixed> $response The response.
-     * @param string $operation The operation.
-     * @throws LicenseServerInvalidResponseException
-     * @return void
-     * @since 1.0.0
-     */
-    private function handlePossibleInvalidResponse(array $response, string $operation = ''): void
-    {
-        // Check for Cloudflare blocking (403 Forbidden)
-        // This can occur when Cloudflare's security rules block our request
-        if ($this->remoteService->getResponseStatusCode($response) === 403) {
-            $rayId = $this->remoteService->getCloudflareRayId($response);
-
-            // Include Cloudflare Ray ID for debugging blocks with Cloudflare support
-            if ($rayId) {
-                throw new \PublishPress\Hub\Infrastructure\Remote\Exception\RemoteAccessDeniedException([
-                    'cloudflare_ray_id' => esc_html($rayId),
-                    'operation' => esc_html($operation),
-                ]);
-            }
-
-            throw new \PublishPress\Hub\Infrastructure\Remote\Exception\RemoteAccessDeniedException();
-        }
-
-        // Ensure successful HTTP response code
-        // EDD API should return 200 for valid requests, even if license validation fails
-        // Non-200 indicates server errors, invalid endpoints, or network issues
-        if ($this->remoteService->getResponseStatusCode($response) !== 200) {
-            throw new LicenseServerInvalidResponseException([
-                'operation' => esc_html($operation),
-            ]);
-        }
     }
 }

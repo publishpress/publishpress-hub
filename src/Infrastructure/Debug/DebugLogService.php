@@ -101,10 +101,11 @@ class DebugLogService
      *
      * @param string $type  Entry type label (e.g. "REQUEST", "RESPONSE").
      * @param array<string, mixed> $data  Data to log.
+     * @param bool $pretty Whether to format the entry across multiple lines.
      * @return void
      * @since 1.0.0
      */
-    public function write(string $type, array $data): void
+    public function write(string $type, array $data, bool $pretty = true): void
     {
         $logFilePath = $this->getLogFilePath();
 
@@ -115,7 +116,7 @@ class DebugLogService
         $entry = sprintf(
             "[%s] %s\n",
             $type,
-            wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+            wp_json_encode($data, ($pretty ? JSON_PRETTY_PRINT : 0) | JSON_UNESCAPED_SLASHES)
         );
 
         self::appendEntry($logFilePath, $entry);

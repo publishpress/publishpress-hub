@@ -20,6 +20,7 @@ use PublishPress\Hub\Application\Service\Usage\UsageService;
 use PublishPress\Hub\Application\Traits\BootableTrait;
 use PublishPress\Hub\Infrastructure\AdminMenu\Contract\AdminMenuServiceInterface;
 use PublishPress\Hub\Infrastructure\Asset\Contract\AssetServiceInterface;
+use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseConnectionDiagnostics;
 use PublishPress\Hub\Infrastructure\Hooks\AbstractHooks;
 use PublishPress\Hub\Infrastructure\View\Contract\ViewServiceInterface;
 use PublishPress\Hub\Infrastructure\WP\Options\Contract\WPOptionsAdapterInterface;
@@ -174,6 +175,7 @@ class SettingsPageController implements BootableInterface
                 'logoUrl' => $this->assetService->getPluginAssetUrl('images/publishpress-logo.png'),
                 'apiNonce' => wp_create_nonce('wp_rest'),
                 'debugModeEnabled' => $debugModeEnabled,
+                'licenseConnectionFailures' => LicenseConnectionDiagnostics::getFailures($this->optionsAdapter),
                 'usageEnabled' => (bool) $this->optionsAdapter->getOption(UsageService::OPTION, true),
             ]
         );

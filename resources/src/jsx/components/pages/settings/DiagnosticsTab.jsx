@@ -14,7 +14,10 @@ import apiFetch from '@wordpress/api-fetch';
 
 import { __ } from '@publishpress-hub/i18n';
 
-const { debugModeEnabled: initialDebugMode } = window.ppHubSettingsPageConfig || {};
+const {
+    debugModeEnabled: initialDebugMode,
+    licenseConnectionFailures = [],
+} = window.ppHubSettingsPageConfig || {};
 
 const DiagnosticsTabComponent = () => {
     const [debugMode, setDebugMode] = useState(Boolean(initialDebugMode));
@@ -65,6 +68,29 @@ const DiagnosticsTabComponent = () => {
                     {notice.message}
                 </Notice>
             )}
+
+            <div className="pp-hub-diagnostics-tab__section">
+                <h2 className="pp-hub-diagnostics-tab__section-title">
+                    {__('Recent license connection failures', 'publishpress-hub')}
+                </h2>
+                {licenseConnectionFailures.length === 0 ? (
+                    <p>{__('No license connection failures recorded.', 'publishpress-hub')}</p>
+                ) : (
+                    <ul>
+                        {licenseConnectionFailures.map((record, index) => (
+                            <li key={index}>
+                                <details>
+                                    <summary>
+                                        <time dateTime={record.time_utc}>{record.time_utc}</time>
+                                        {' ('}{record.edd_action}, {record.class}{')'}
+                                    </summary>
+                                    <pre>{JSON.stringify(record, null, 2)}</pre>
+                                </details>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
 
             <div className="pp-hub-diagnostics-tab__section">
                 <h2 className="pp-hub-diagnostics-tab__section-title">

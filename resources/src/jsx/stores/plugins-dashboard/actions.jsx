@@ -935,6 +935,15 @@ function getErrorMessage(error, defaultMessage) {
     return defaultMessage;
 }
 
+async function copyLicenseConnectionDetails(record) {
+    try {
+        await navigator.clipboard.writeText(JSON.stringify(record, null, 2));
+        createSuccessNotice(__('Connection details copied.', 'publishpress-hub'), { type: 'snackbar' });
+    } catch {
+        createErrorNotice(__('Could not copy connection details. Open Hub Settings to view them.', 'publishpress-hub'));
+    }
+}
+
 function handleErrorMessageOnContext(error) {
     let errorMessage = '';
 
@@ -950,6 +959,18 @@ function handleErrorMessageOnContext(error) {
         } else {
             error.context.error_message = errorMessage;
         }
+    }
+
+    const record = error.context?.license_connection_failure;
+    if (record) {
+        const message = [error.message, error.context.error_message].filter(Boolean);
+        createErrorNotice([...new Set(message)].join(' '), {
+            isDismissible: true,
+            actions: [{
+                label: __('Copy connection details', 'publishpress-hub'),
+                onClick: () => copyLicenseConnectionDetails(record),
+            }],
+        });
     }
 
     return error;

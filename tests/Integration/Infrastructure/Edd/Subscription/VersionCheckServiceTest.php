@@ -103,7 +103,7 @@ class VersionCheckServiceTest extends WPTestCase
             ->willReturn($response);
 
         $this->remoteService
-            ->expects($this->exactly(2))
+            ->expects($this->once())
             ->method('getResponseStatusCode')
             ->with($response)
             ->willReturn(200);
@@ -179,7 +179,7 @@ class VersionCheckServiceTest extends WPTestCase
             ->willReturn($response);
 
         $this->remoteService
-            ->expects($this->exactly(2))
+            ->expects($this->once())
             ->method('getResponseStatusCode')
             ->willReturn(200);
 
@@ -270,8 +270,8 @@ class VersionCheckServiceTest extends WPTestCase
             ->willReturn(403);
 
         $this->remoteService
-            ->method('getCloudflareRayId')
-            ->willReturn('12345-ABC');
+            ->method('getResponseHeaders')
+            ->willReturn(['cf-ray' => '12345-ABC']);
 
         $this->expectException(\PublishPress\Hub\Infrastructure\Remote\Exception\RemoteAccessDeniedException::class);
 

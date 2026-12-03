@@ -19,6 +19,7 @@ use PublishPress\Hub\Application\UseCase\Contract\UseCaseInterface;
 use PublishPress\Hub\Domain\Plugin\Contract\PluginFamilyInterface;
 use PublishPress\Hub\Domain\Plugin\Contract\PluginInterface;
 use PublishPress\Hub\Infrastructure\Debug\DebugLogService;
+use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseConnectionDiagnostics;
 use PublishPress\Hub\Infrastructure\WP\Options\Contract\WPOptionsAdapterInterface;
 use WP_REST_Request;
 
@@ -94,6 +95,19 @@ class GetSiteHealthReportUseCase implements UseCaseInterface
         $sections['publishpress-plugins'] = [
             'label' => esc_html__('PublishPress Plugins', 'publishpress-hub'),
             'fields' => $this->getPublishPressPluginFields(),
+        ];
+
+        $failures = LicenseConnectionDiagnostics::getFailures($this->optionsAdapter);
+        $sections['publishpress-hub-license-connections'] = [
+            'label' => esc_html__('PublishPress Hub License Connections', 'publishpress-hub'),
+            'fields' => [
+                'failures' => [
+                    'label' => esc_html__('Recent license connection failures', 'publishpress-hub'),
+                    'value' => $failures !== []
+                        ? (string) wp_json_encode($failures, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+                        : esc_html__('No license connection failures recorded.', 'publishpress-hub'),
+                ],
+            ],
         ];
 
         if ($this->isDebugModeEnabled()) {
