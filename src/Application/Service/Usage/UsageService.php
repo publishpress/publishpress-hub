@@ -97,7 +97,9 @@ class UsageService
         }
 
         $counts = get_transient(self::CACHE);
-        if (! is_array($counts) || array_diff($cacheKeys, array_keys($counts))
+        if (
+            ! is_array($counts)
+            || array_diff($cacheKeys, array_keys($counts))
             || array_diff(array_keys($counts), $cacheKeys)
         ) {
             $counts = [];
@@ -155,7 +157,9 @@ class UsageService
      */
     private function isValidSection($section): bool
     {
-        if (! is_array($section) || ! $this->isValidId($section['id'] ?? null)
+        if (
+            ! is_array($section)
+            || ! $this->isValidId($section['id'] ?? null)
             || ! $this->isPlainText($section['label'] ?? null)
             || ! in_array($section['edition'] ?? null, ['free', 'pro'], true)
             || ! is_callable($section['count'] ?? null)
@@ -170,7 +174,9 @@ class UsageService
 
         $ids = [];
         foreach ($items as $item) {
-            if (! is_array($item) || ! $this->isValidId($item['id'] ?? null)
+            if (
+                ! is_array($item)
+                || ! $this->isValidId($item['id'] ?? null)
                 || isset($ids[$item['id']]) || ! is_callable($item['screen'] ?? null)
                 || ! is_callable($item['email'] ?? null)
             ) {
