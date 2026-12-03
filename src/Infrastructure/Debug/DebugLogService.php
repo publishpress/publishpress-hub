@@ -118,22 +118,47 @@ class DebugLogService
             wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
         );
 
-        // WP_Filesystem has no locked append operation; keep concurrent local log entries intact.
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_file_put_contents
-        $bytesWritten = file_put_contents($logFilePath, $entry, FILE_APPEND | LOCK_EX);
+        self::appendEntry($logFilePath, $entry);
+    }
 
-        if ($bytesWritten === false) {
+    public static function appendEntry(string $path, string $entry): void
+    {
+        $entrySize = strlen($entry);
+        if ($entrySize > self::MAX_LOG_SIZE_BYTES) {
             return;
         }
 
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_chmod, WordPressVIPMinimum.Functions.RestrictedFunctions.chmod_chmod
-        chmod($logFilePath, 0600);
+        // Keep truncation and appending under the same lock.
+        $stream = fopen($path, 'c+b');
+        if ($stream === false) {
+            return;
+        }
 
-        $this->enforceMaxLogSize($logFilePath);
+        try {
+            if (!flock($stream, LOCK_EX)) {
+                return;
+            }
+
+            $size = fstat($stream)['size'] ?? 0;
+            if ($size + $entrySize > self::MAX_LOG_SIZE_BYTES) {
+                $keep = min(intdiv(self::MAX_LOG_SIZE_BYTES, 2), self::MAX_LOG_SIZE_BYTES - $entrySize, $size);
+                $tail = self::readTail($stream, $size, $keep);
+                if (!rewind($stream) || !ftruncate($stream, 0)) {
+                    return;
+                }
+                fwrite($stream, $tail);
+            }
+
+            fseek($stream, 0, SEEK_END);
+            fwrite($stream, $entry);
+            chmod($path, 0600);
+        } finally {
+            fclose($stream);
+        }
     }
 
     /**
-     * Reads and returns the full content of the debug log file.
+     * Reads at most the most recent 2 MB of the debug log file.
      *
      * Returns an empty string when the file does not exist yet.
      *
@@ -144,14 +169,26 @@ class DebugLogService
     {
         $logFilePath = $this->getLogFilePath();
 
-        if (!file_exists($logFilePath)) {
+        if (!is_file($logFilePath)) {
             return '';
         }
 
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPressVIPMinimum.Performance.FetchingRemoteData.FileGetContentsUnknown
-        $content = file_get_contents($logFilePath);
+        $stream = fopen($logFilePath, 'rb');
+        if ($stream === false) {
+            return '';
+        }
 
-        return $content !== false ? $content : '';
+        try {
+            if (!flock($stream, LOCK_SH)) {
+                return '';
+            }
+
+            $size = fstat($stream)['size'] ?? 0;
+
+            return self::readTail($stream, $size, min($size, self::MAX_LOG_SIZE_BYTES));
+        } finally {
+            fclose($stream);
+        }
     }
 
     /**
@@ -228,36 +265,20 @@ class DebugLogService
         return chmod($logDir, 0700);
     }
 
-    /**
-     * Drops the oldest half of the log file when it exceeds the maximum size.
-     *
-     * @param string $logFilePath Absolute path to the log file.
-     * @return void
-     * @since 1.0.0
-     */
-    private function enforceMaxLogSize(string $logFilePath): void
+    /** @param resource $stream */
+    private static function readTail($stream, int $size, int $length): string
     {
-        $fileSize = filesize($logFilePath);
-
-        if ($fileSize === false || $fileSize <= self::MAX_LOG_SIZE_BYTES) {
-            return;
+        if ($length === 0 || fseek($stream, $size - $length) !== 0) {
+            return '';
         }
 
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPressVIPMinimum.Performance.FetchingRemoteData.FileGetContentsUnknown
-        $content = file_get_contents($logFilePath);
-
-        if ($content === false) {
-            return;
+        $tail = stream_get_contents($stream, $length);
+        if ($tail === false || $size === $length) {
+            return $tail === false ? '' : $tail;
         }
 
-        $truncated = substr($content, (int) ($fileSize / 2));
-        $firstNewline = strpos($truncated, "\n");
+        $firstNewline = strpos($tail, "\n");
 
-        if ($firstNewline !== false) {
-            $truncated = substr($truncated, $firstNewline + 1);
-        }
-
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_file_put_contents
-        file_put_contents($logFilePath, $truncated, LOCK_EX);
+        return $firstNewline === false ? '' : substr($tail, $firstNewline + 1);
     }
 }
