@@ -2,27 +2,36 @@
 
 Register a named callback for the WordPress filter below when your plugin loads. The callback appends a section to the list and returns the list. WordPress applies the filter when an authorized user opens Hub's Usage screen with Usage enabled.
 
+Append the section below in your filter callback. This is the Authors Pro example from [Anderson's implementation guide](https://github.com/publishpress/publishpress-hub/issues/270#issuecomment-7291141951).
+
 ```php
-add_filter('publishpress_hub_usage_stats', 'example_register_hub_usage');
-
-function example_register_hub_usage(array $sections): array
-{
-    $sections[] = [
-        'id' => 'example',
-        'label' => __('Example Plugin', 'example'),
-        'edition' => 'free',
-        'items' => [
-            [
-                'id' => 'published',
-                'screen' => 'example_format_usage_count',
-                'email' => 'example_format_usage_count',
-            ],
+[
+    'id' => 'authors',
+    'label' => __('Authors', 'publishpress-authors'),
+    'edition' => 'pro',
+    'items' => [
+        [
+            'id' => 'author_count',
+            'screen' => static function (int $value): string {
+                return sprintf(
+                    _n('%d author on this site.', '%d authors on this site.', $value, 'publishpress-authors'),
+                    $value
+                );
+            },
+            'email' => static function (int $value): string {
+                return sprintf(
+                    _n('Authors: %d author.', 'Authors: %d authors.', $value, 'publishpress-authors'),
+                    $value
+                );
+            },
         ],
-        'count' => 'example_count_usage',
-    ];
-
-    return $sections;
-}
+    ],
+    'count' => static function (): array {
+        return [
+            'author_count' => 12,
+        ];
+    },
+]
 ```
 
 Use the Hub plugin family slug for the section ID. Section and item IDs can contain lowercase letters, digits, underscores, and hyphens. Supply one to eight distinct items and aim for three or fewer. Set the edition to `free` or `pro`. Hub gives Pro precedence when both editions register the same family.
