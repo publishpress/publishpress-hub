@@ -43,6 +43,7 @@ use PublishPress\Hub\Application\UseCase\Settings\GetDebugLogUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetDiagnosticsSettingsUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetSiteHealthReportUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\UpdateDiagnosticsSettingsUseCase;
+use PublishPress\Hub\Application\UseCase\Settings\UpdateUsageSettingsUseCase;
 use PublishPress\Hub\Infrastructure\Debug\DebugLogService;
 use PublishPress\Hub\Application\UseCase\Plugin\ChangePluginActivationUseCase;
 use PublishPress\Hub\Application\UseCase\Plugin\DeactivateLicenseUseCase;
@@ -83,6 +84,8 @@ use PublishPress\Hub\Admin\Page\ComponentsShowcaseController;
 use PublishPress\Hub\Admin\Page\McpPageController;
 use PublishPress\Hub\Admin\Page\PluginsDashboardController;
 use PublishPress\Hub\Admin\Page\SettingsPageController;
+use PublishPress\Hub\Admin\Page\UsagePageController;
+use PublishPress\Hub\Application\Service\Usage\UsageService;
 use PublishPress\Hub\Admin\Page\WelcomePageController;
 use PublishPress\Hub\Rest\McpController;
 use PublishPress\Hub\Rest\SettingsController;
@@ -464,6 +467,7 @@ return [
             $servicesToInit[] = $container->get(AbstractDependencies::MCP_CONNECTION_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::WORDPRESS_ABILITIES_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::MCP_PAGE_CONTROLLER);
+            $servicesToInit[] = $container->get(AbstractDependencies::USAGE_PAGE_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::SETTINGS_PAGE_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_PLUGINS_CONTROLLER);
@@ -673,6 +677,20 @@ return [
             $container->get(AbstractDependencies::ASSET_SERVICE)
         ),
 
+    AbstractDependencies::USAGE_SERVICE =>
+        fn(ContainerInterface $container) => new UsageService(
+            $container->get(AbstractDependencies::PLUGIN_FAMILY_REPOSITORY),
+            $container->get(AbstractDependencies::OPTIONS_ADAPTER)
+        ),
+
+    AbstractDependencies::USAGE_PAGE_CONTROLLER =>
+        fn(ContainerInterface $container) => new UsagePageController(
+            $container->get(AbstractDependencies::ADMIN_VIEW_SERVICE),
+            $container->get(AbstractDependencies::ADMIN_MENU_SERVICE),
+            $container->get(AbstractDependencies::ASSET_SERVICE),
+            $container->get(AbstractDependencies::USAGE_SERVICE)
+        ),
+
     AbstractDependencies::SETTINGS_PAGE_CONTROLLER =>
         fn(ContainerInterface $container) => new SettingsPageController(
             $container->get(AbstractDependencies::ADMIN_VIEW_SERVICE),
@@ -721,6 +739,11 @@ return [
             $container->get(AbstractDependencies::PLUGIN_VERSION)
         ),
 
+    AbstractDependencies::UPDATE_USAGE_SETTINGS_USE_CASE =>
+        fn(ContainerInterface $container) => new UpdateUsageSettingsUseCase(
+            $container->get(AbstractDependencies::OPTIONS_ADAPTER)
+        ),
+
     AbstractDependencies::REST_API_SETTINGS_CONTROLLER =>
         fn(ContainerInterface $container) => new SettingsController(
             $container->get(AbstractDependencies::HUB_REST_API_NAMESPACE),
@@ -729,7 +752,8 @@ return [
             $container->get(AbstractDependencies::UPDATE_DIAGNOSTICS_SETTINGS_USE_CASE),
             $container->get(AbstractDependencies::GET_DEBUG_LOG_USE_CASE),
             $container->get(AbstractDependencies::CLEAR_DEBUG_LOG_USE_CASE),
-            $container->get(AbstractDependencies::GET_SITE_HEALTH_REPORT_USE_CASE)
+            $container->get(AbstractDependencies::GET_SITE_HEALTH_REPORT_USE_CASE),
+            $container->get(AbstractDependencies::UPDATE_USAGE_SETTINGS_USE_CASE)
         ),
 
     // Rest API Services

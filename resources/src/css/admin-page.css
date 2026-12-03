@@ -9,6 +9,7 @@
  */
 
 @import './main.css';
+@import './components/admin-page/usage.css';
 
 .publishpress-hub-admin-page-loading {
     display: flex;

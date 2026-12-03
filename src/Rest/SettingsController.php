@@ -22,6 +22,7 @@ use PublishPress\Hub\Application\UseCase\Settings\GetDebugLogUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetDiagnosticsSettingsUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetSiteHealthReportUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\UpdateDiagnosticsSettingsUseCase;
+use PublishPress\Hub\Application\UseCase\Settings\UpdateUsageSettingsUseCase;
 use PublishPress\Hub\Infrastructure\RestApi\Contract\RestApiServiceInterface;
 use PublishPress\Hub\Infrastructure\RestApi\Entity\RestRoute;
 use WP_REST_Request;
@@ -48,6 +49,8 @@ class SettingsController implements BootableInterface
 
     private GetSiteHealthReportUseCase $getSiteHealthReportUseCase;
 
+    private UpdateUsageSettingsUseCase $updateUsageSettingsUseCase;
+
     /**
      * @param string $restApiNamespace
      * @param RestApiServiceInterface $restApiService
@@ -56,6 +59,7 @@ class SettingsController implements BootableInterface
      * @param GetDebugLogUseCase $getDebugLogUseCase
      * @param ClearDebugLogUseCase $clearDebugLogUseCase
      * @param GetSiteHealthReportUseCase $getSiteHealthReportUseCase
+     * @param UpdateUsageSettingsUseCase $updateUsageSettingsUseCase
      * @since 1.0.0
      */
     public function __construct(
@@ -65,7 +69,8 @@ class SettingsController implements BootableInterface
         UpdateDiagnosticsSettingsUseCase $updateDiagnosticsSettingsUseCase,
         GetDebugLogUseCase $getDebugLogUseCase,
         ClearDebugLogUseCase $clearDebugLogUseCase,
-        GetSiteHealthReportUseCase $getSiteHealthReportUseCase
+        GetSiteHealthReportUseCase $getSiteHealthReportUseCase,
+        UpdateUsageSettingsUseCase $updateUsageSettingsUseCase
     ) {
         $this->restApiNamespace = $restApiNamespace;
         $this->restApiService = $restApiService;
@@ -74,6 +79,7 @@ class SettingsController implements BootableInterface
         $this->getDebugLogUseCase = $getDebugLogUseCase;
         $this->clearDebugLogUseCase = $clearDebugLogUseCase;
         $this->getSiteHealthReportUseCase = $getSiteHealthReportUseCase;
+        $this->updateUsageSettingsUseCase = $updateUsageSettingsUseCase;
     }
 
     /**
@@ -124,6 +130,21 @@ class SettingsController implements BootableInterface
             [$this, 'checkPermissions'],
             [
                 'debug_mode' => [
+                    'required' => true,
+                    'type' => 'boolean',
+                    'sanitize_callback' => 'rest_sanitize_boolean',
+                ],
+            ]
+        ));
+
+        $this->restApiService->addRoute(new RestRoute(
+            $this->restApiNamespace,
+            '/settings/usage',
+            WP_REST_Server::CREATABLE,
+            $this->updateUsageSettingsUseCase,
+            [$this, 'checkPermissions'],
+            [
+                'enabled' => [
                     'required' => true,
                     'type' => 'boolean',
                     'sanitize_callback' => 'rest_sanitize_boolean',
