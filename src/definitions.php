@@ -86,6 +86,10 @@ use PublishPress\Hub\Admin\Page\SettingsPageController;
 use PublishPress\Hub\Admin\Page\WelcomePageController;
 use PublishPress\Hub\Rest\McpController;
 use PublishPress\Hub\Rest\SettingsController;
+use PublishPress\Hub\Rest\SupportController;
+use PublishPress\Hub\Admin\Page\SupportPageController;
+use PublishPress\Hub\Application\Service\Support\SupportTicketService;
+use PublishPress\Hub\Infrastructure\Support\SupportProxyClient;
 use PublishPress\Hub\Infrastructure\Container\AbstractDependencies;
 use PublishPress\Hub\Infrastructure\Hooks\AbstractHooks;
 use PublishPress\Hub\Infrastructure\License\Handler\LicenseValidationActionHandler;
@@ -194,7 +198,8 @@ return [
     AbstractDependencies::ADMIN_MENU_SERVICE =>
         fn(ContainerInterface $container) => new AdminMenuService(
             $container->get(AbstractDependencies::ASSET_SERVICE),
-            $container->get(AbstractDependencies::LIST_PLUGINS_USE_CASE)
+            $container->get(AbstractDependencies::LIST_PLUGINS_USE_CASE),
+            $container->get(AbstractDependencies::SUPPORT_TICKET_SERVICE)
         ),
 
     AbstractDependencies::ADMIN_VIEW_SERVICE =>
@@ -464,10 +469,12 @@ return [
             $servicesToInit[] = $container->get(AbstractDependencies::MCP_CONNECTION_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::WORDPRESS_ABILITIES_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::MCP_PAGE_CONTROLLER);
+            $servicesToInit[] = $container->get(AbstractDependencies::SUPPORT_PAGE_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::SETTINGS_PAGE_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_PLUGINS_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_SETTINGS_CONTROLLER);
+            $servicesToInit[] = $container->get(AbstractDependencies::REST_API_SUPPORT_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_MCP_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::LICENSE_VALIDATION_BOOTSTRAP_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::ACTIVATION_REDIRECT_SERVICE);
@@ -671,6 +678,28 @@ return [
             $container->get(AbstractDependencies::ADMIN_VIEW_SERVICE),
             $container->get(AbstractDependencies::ADMIN_MENU_SERVICE),
             $container->get(AbstractDependencies::ASSET_SERVICE)
+        ),
+
+    AbstractDependencies::SUPPORT_PAGE_CONTROLLER =>
+        fn(ContainerInterface $container) => new SupportPageController(
+            $container->get(AbstractDependencies::ADMIN_VIEW_SERVICE),
+            $container->get(AbstractDependencies::ADMIN_MENU_SERVICE),
+            $container->get(AbstractDependencies::ASSET_SERVICE)
+        ),
+
+    AbstractDependencies::SUPPORT_TICKET_SERVICE =>
+        fn(ContainerInterface $container) => new SupportTicketService(
+            $container->get(AbstractDependencies::LICENSE_MANAGEMENT_SERVICE),
+            $container->get(AbstractDependencies::PLUGIN_FAMILY_REPOSITORY),
+            new SupportProxyClient($container->get(AbstractDependencies::EDD_SUBSCRIPTION_API_URL)),
+            $container->get(AbstractDependencies::PLUGIN_STATUS_SERVICE)
+        ),
+
+    AbstractDependencies::REST_API_SUPPORT_CONTROLLER =>
+        fn(ContainerInterface $container) => new SupportController(
+            $container->get(AbstractDependencies::HUB_REST_API_NAMESPACE),
+            $container->get(AbstractDependencies::REST_API_SERVICE),
+            $container->get(AbstractDependencies::SUPPORT_TICKET_SERVICE)
         ),
 
     AbstractDependencies::SETTINGS_PAGE_CONTROLLER =>
