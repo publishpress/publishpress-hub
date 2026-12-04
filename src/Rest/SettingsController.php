@@ -18,6 +18,7 @@ use PublishPress\Hub\Application\Contract\BootableInterface;
 use PublishPress\Hub\Application\Service\Access\HubAccessService;
 use PublishPress\Hub\Application\Traits\BootableTrait;
 use PublishPress\Hub\Application\UseCase\Settings\ClearDebugLogUseCase;
+use PublishPress\Hub\Application\UseCase\Settings\ClearLicenseConnectionHistoryUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetDebugLogUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetDiagnosticsSettingsUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetSiteHealthReportUseCase;
@@ -70,7 +71,8 @@ class SettingsController implements BootableInterface
         GetDebugLogUseCase $getDebugLogUseCase,
         ClearDebugLogUseCase $clearDebugLogUseCase,
         GetSiteHealthReportUseCase $getSiteHealthReportUseCase,
-        UpdateUsageSettingsUseCase $updateUsageSettingsUseCase
+        UpdateUsageSettingsUseCase $updateUsageSettingsUseCase,
+        private ClearLicenseConnectionHistoryUseCase $clearLicenseConnectionHistory
     ) {
         $this->restApiNamespace = $restApiNamespace;
         $this->restApiService = $restApiService;
@@ -167,6 +169,14 @@ class SettingsController implements BootableInterface
             '/settings/debug-log/clear',
             WP_REST_Server::CREATABLE,
             $this->clearDebugLogUseCase,
+            [$this, 'checkPermissions']
+        ));
+
+        $this->restApiService->addRoute(new RestRoute(
+            $this->restApiNamespace,
+            '/settings/license-connection-history/clear',
+            WP_REST_Server::CREATABLE,
+            $this->clearLicenseConnectionHistory,
             [$this, 'checkPermissions']
         ));
 

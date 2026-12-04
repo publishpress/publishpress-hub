@@ -28,6 +28,14 @@ class LicenseConnectionDiagnostics
 
     private const LIMIT = 20;
 
+    /** Clears the saved connection failure history. */
+    public static function clearFailures(WPOptionsAdapterInterface $options): void
+    {
+        if (! $options->deleteOption(self::OPTION) && $options->getOption(self::OPTION, []) !== []) {
+            throw new \RuntimeException(__('Could not clear license connection history.', 'publishpress-hub'));
+        }
+    }
+
     public const CHALLENGE = 'cloudflare_challenge';
 
     /**
@@ -49,7 +57,16 @@ class LicenseConnectionDiagnostics
     {
         $records = $options->getOption(self::OPTION, []);
 
-        return is_array($records) ? array_slice($records, 0, self::LIMIT) : [];
+        if (! is_array($records)) {
+            return [];
+        }
+
+        if (count($records) > self::LIMIT) {
+            $records = array_slice($records, 0, self::LIMIT);
+            $options->updateOption(self::OPTION, $records, false);
+        }
+
+        return $records;
     }
 
     /**

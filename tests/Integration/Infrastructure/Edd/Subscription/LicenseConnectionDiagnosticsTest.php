@@ -116,8 +116,24 @@ class LicenseConnectionDiagnosticsTest extends WPTestCase
             $this->fail('Expected the server error to be rejected.');
         }
 
-        $records = LicenseConnectionDiagnostics::getFailures($this->options);
+        $records = $this->options->getOption('publishpress_hub_license_connection_failures', []);
         $this->assertSame(range(521, 502), array_column($records, 'http_status'));
+        $this->assertSame($records, LicenseConnectionDiagnostics::getFailures($this->options));
+    }
+
+    public function testReadingHistoryPrunesOlderSavedFailures(): void
+    {
+        $option = 'publishpress_hub_license_connection_failures';
+        $records = [];
+        foreach (range(529, 500) as $status) {
+            $records[] = ['http_status' => $status];
+        }
+        $this->options->updateOption($option, $records, false);
+
+        $recent = LicenseConnectionDiagnostics::getFailures($this->options);
+
+        $this->assertSame(array_slice($records, 0, 20), $recent);
+        $this->assertSame($recent, $this->options->getOption($option));
     }
 
     private function decode(array|WP_Error $response, RemoteServiceInterface $remote): array

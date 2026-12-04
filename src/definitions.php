@@ -39,6 +39,7 @@ use PublishPress\Hub\Application\Service\PluginStatus\PluginStatusService;
 use PublishPress\Hub\Application\Service\VersionService;
 use PublishPress\Hub\Application\UseCase\Plugin\ActivateLicenseUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\ClearDebugLogUseCase;
+use PublishPress\Hub\Application\UseCase\Settings\ClearLicenseConnectionHistoryUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetDebugLogUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetDiagnosticsSettingsUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetSiteHealthReportUseCase;
@@ -765,7 +766,8 @@ return [
             $container->get(AbstractDependencies::GET_DEBUG_LOG_USE_CASE),
             $container->get(AbstractDependencies::CLEAR_DEBUG_LOG_USE_CASE),
             $container->get(AbstractDependencies::GET_SITE_HEALTH_REPORT_USE_CASE),
-            $container->get(AbstractDependencies::UPDATE_USAGE_SETTINGS_USE_CASE)
+            $container->get(AbstractDependencies::UPDATE_USAGE_SETTINGS_USE_CASE),
+            new ClearLicenseConnectionHistoryUseCase($container->get(AbstractDependencies::OPTIONS_ADAPTER))
         ),
 
     // Rest API Services

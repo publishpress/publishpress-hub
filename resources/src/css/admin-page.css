@@ -457,3 +457,14 @@
 .pp-hub-root h2.pp-hub-diagnostics-tab__section-title {
     font-size: 18px;
 }
+
+.pp-hub-diagnostics-tab__failure-history {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.pp-hub-diagnostics-tab__failure-actions {
+    display: flex;
+    justify-content: center;
+    margin-block-start: var(--pp-hub-spacing-sm);
+}
