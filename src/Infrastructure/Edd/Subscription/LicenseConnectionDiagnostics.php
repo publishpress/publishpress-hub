@@ -26,7 +26,15 @@ class LicenseConnectionDiagnostics
 {
     private const OPTION = 'publishpress_hub_license_connection_failures';
 
-    private const LIMIT = 10;
+    private const LIMIT = 20;
+
+    /** Clears the saved connection failure history. */
+    public static function clearFailures(WPOptionsAdapterInterface $options): void
+    {
+        if (! $options->deleteOption(self::OPTION) && $options->getOption(self::OPTION, []) !== []) {
+            throw new \RuntimeException(__('Could not clear license connection history.', 'publishpress-hub'));
+        }
+    }
 
     public const CHALLENGE = 'cloudflare_challenge';
 

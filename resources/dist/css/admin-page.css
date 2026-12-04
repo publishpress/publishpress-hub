@@ -3197,5 +3197,16 @@ body.sticky-menu.folded .pp-hub-snackbar-list {
     font-size: 18px;
 }
 
+.pp-hub-diagnostics-tab__failure-history {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.pp-hub-diagnostics-tab__failure-actions {
+    display: flex;
+    justify-content: center;
+    margin-block-start: var(--pp-hub-spacing-sm);
+}
+
 
 /*# sourceMappingURL=admin-page.css.map*/

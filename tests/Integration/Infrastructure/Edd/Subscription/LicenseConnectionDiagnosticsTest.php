@@ -104,7 +104,7 @@ class LicenseConnectionDiagnosticsTest extends WPTestCase
         $this->assertSame([], LicenseConnectionDiagnostics::getFailures($this->options));
     }
 
-    public function testRetainsOnlyTheTenNewestFailures(): void
+    public function testRetainsOnlyTheTwentyNewestFailures(): void
     {
         for ($status = 500; $status < 522; $status++) {
             try {
@@ -117,7 +117,7 @@ class LicenseConnectionDiagnosticsTest extends WPTestCase
         }
 
         $records = $this->options->getOption('publishpress_hub_license_connection_failures', []);
-        $this->assertSame(range(521, 512), array_column($records, 'http_status'));
+        $this->assertSame(range(521, 502), array_column($records, 'http_status'));
         $this->assertSame($records, LicenseConnectionDiagnostics::getFailures($this->options));
     }
 
@@ -125,14 +125,14 @@ class LicenseConnectionDiagnosticsTest extends WPTestCase
     {
         $option = 'publishpress_hub_license_connection_failures';
         $records = [];
-        foreach (range(519, 500) as $status) {
+        foreach (range(529, 500) as $status) {
             $records[] = ['http_status' => $status];
         }
         $this->options->updateOption($option, $records, false);
 
         $recent = LicenseConnectionDiagnostics::getFailures($this->options);
 
-        $this->assertSame(array_slice($records, 0, 10), $recent);
+        $this->assertSame(array_slice($records, 0, 20), $recent);
         $this->assertSame($recent, $this->options->getOption($option));
     }
 
