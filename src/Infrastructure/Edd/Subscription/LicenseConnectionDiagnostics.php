@@ -26,7 +26,7 @@ class LicenseConnectionDiagnostics
 {
     private const OPTION = 'publishpress_hub_license_connection_failures';
 
-    private const LIMIT = 20;
+    private const LIMIT = 10;
 
     public const CHALLENGE = 'cloudflare_challenge';
 
@@ -49,7 +49,16 @@ class LicenseConnectionDiagnostics
     {
         $records = $options->getOption(self::OPTION, []);
 
-        return is_array($records) ? array_slice($records, 0, self::LIMIT) : [];
+        if (! is_array($records)) {
+            return [];
+        }
+
+        if (count($records) > self::LIMIT) {
+            $records = array_slice($records, 0, self::LIMIT);
+            $options->updateOption(self::OPTION, $records, false);
+        }
+
+        return $records;
     }
 
     /**
