@@ -816,6 +816,19 @@ const SupportPage = () => {
     setReplyAttachments([]);
     runAction(() => loadThread(id));
   };
+  const copyConnectionDetails = async details => {
+    let copyFeedback;
+    try {
+      await navigator.clipboard.writeText(details);
+      copyFeedback = (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Connection details copied.', 'publishpress-hub');
+    } catch {
+      copyFeedback = (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Copy the details manually from the text above.', 'publishpress-hub');
+    }
+    setNotice(current => current?.details === details ? {
+      ...current,
+      copyFeedback
+    } : current);
+  };
   const testConnection = async () => {
     setIsTestingConnection(true);
     await runAction(async () => {
@@ -826,12 +839,32 @@ const SupportPage = () => {
           family
         }
       });
-      const message = result.item_id ? (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.sprintf)(
-      // translators: 1: Site URL, 2: EDD product ID, 3: EDD result, 4: Support result, 5: HTTP status.
-      (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('%1$s (item %2$d). EDD: %3$s. Licensed Support: %4$s (HTTP %5$d).', 'publishpress-hub'), result.site, result.item_id, result.edd, result.support, result.http_status) : (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('No stored license is available for this connection test.', 'publishpress-hub');
+      if (result.support === 'authorized') {
+        setNotice({
+          status: 'success',
+          message: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Your site is connected to PublishPress Support. You can submit a ticket.', 'publishpress-hub')
+        });
+        return;
+      }
+      const messages = {
+        no_stored_license: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Activate a PublishPress license on this site, then test the connection again.', 'publishpress-hub'),
+        rate_limited: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Too many connection tests were run. Wait a few minutes and try again.', 'publishpress-hub'),
+        transport_error: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Your site could not reach PublishPress Support. Try again in a few minutes.', 'publishpress-hub'),
+        license_not_recognized: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('PublishPress Support could not verify the license used in this test.', 'publishpress-hub'),
+        license_inactive: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('The license used in this test is inactive. Check its status and try again.', 'publishpress-hub'),
+        site_inactive: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('The license used in this test is not active for this site.', 'publishpress-hub'),
+        product_mismatch: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('PublishPress Support could not verify that this license covers the tested plugin.', 'publishpress-hub')
+      };
       setNotice({
-        status: result.support === 'authorized' ? 'success' : 'warning',
-        message
+        status: 'warning',
+        message: messages[result.edd === 'no_stored_license' ? result.edd : result.support] || (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('The connection test failed. Try again, or share the technical details with PublishPress Support.', 'publishpress-hub'),
+        details: result.item_id ? JSON.stringify({
+          site: result.site,
+          item_id: result.item_id,
+          edd: result.edd,
+          support: result.support,
+          http_status: result.http_status
+        }, null, 2) : null
       });
     });
     setIsTestingConnection(false);
@@ -858,7 +891,12 @@ const SupportPage = () => {
   }, notice && !notice.placement && /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Notice, {
     status: notice.status,
     onRemove: () => setNotice(null)
-  }, notice.message), /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Card, {
+  }, notice.message, notice.details && /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", null, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Technical details', 'publishpress-hub')), /*#__PURE__*/React.createElement("pre", null, notice.details), /*#__PURE__*/React.createElement(_buttons_button__WEBPACK_IMPORTED_MODULE_2__["default"], {
+    variant: "secondary",
+    onClick: () => copyConnectionDetails(notice.details)
+  }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Copy technical details', 'publishpress-hub')), notice.copyFeedback && /*#__PURE__*/React.createElement("p", {
+    role: "status"
+  }, notice.copyFeedback))), /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Card, {
     className: support?.licensed && !isComposing && support.ids.length ? 'pp-hub-support__card pp-hub-support__card--workspace' : 'pp-hub-support__card'
   }, /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.CardBody, null, !support && busy && /*#__PURE__*/React.createElement(SupportLoading, {
     label: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Loading support tickets…', 'publishpress-hub')
