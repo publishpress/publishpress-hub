@@ -160,7 +160,8 @@ const LOGO_TEXT = "Hub";
 const AdminPageHeaderComponent = ({
   logoUrl,
   children,
-  compact = false
+  compact = false,
+  showSupportLink = true
 }) => {
   // Memoize the header class computation
   const headerClass = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
@@ -176,13 +177,12 @@ const AdminPageHeaderComponent = ({
     className: "pp-hub-admin-page-header__logo-text"
   }, LOGO_TEXT), /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-admin-page-header__content"
-  }, children), /*#__PURE__*/React.createElement("div", {
+  }, children), showSupportLink && /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-admin-page-header__actions"
   }, /*#__PURE__*/React.createElement(_buttons_button__WEBPACK_IMPORTED_MODULE_1__["default"], {
     variant: "secondary",
-    href: "https://publishpress.com/publishpress-support/",
-    target: "_blank",
-    rel: "noopener noreferrer",
+    href: "admin.php?page=publishpress-hub-support",
+    target: "_self",
     icon: "editor-help"
   }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('Get Support', 'publishpress-hub'))));
 };
@@ -256,12 +256,14 @@ const AdminPageLayout = ({
   title,
   logoUrl,
   children,
-  titleChildren
+  titleChildren,
+  showSupportLink
 }) => {
   return /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-admin-page-layout"
   }, /*#__PURE__*/React.createElement(_header__WEBPACK_IMPORTED_MODULE_1__.AdminPageHeader, {
-    logoUrl: logoUrl
+    logoUrl: logoUrl,
+    showSupportLink: showSupportLink
   }), /*#__PURE__*/React.createElement(_container__WEBPACK_IMPORTED_MODULE_0__.AdminPageContainer, null, title && /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-admin-page-layout__title-container"
   }, /*#__PURE__*/React.createElement("h1", {
@@ -397,6 +399,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _admin_page__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../admin-page */ "./resources/src/jsx/components/admin-page/index.jsx");
 /* harmony import */ var _settings_DiagnosticsTab__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./settings/DiagnosticsTab */ "./resources/src/jsx/components/pages/settings/DiagnosticsTab.jsx");
 /* harmony import */ var _settings_DebugLogTab__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./settings/DebugLogTab */ "./resources/src/jsx/components/pages/settings/DebugLogTab.jsx");
+/* harmony import */ var _settings_UsageTab__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./settings/UsageTab */ "./resources/src/jsx/components/pages/settings/UsageTab.jsx");
 /**
  * Settings page.
  *
@@ -414,6 +417,7 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
+
 const {
   logoUrl,
   debugModeEnabled
@@ -423,6 +427,10 @@ const buildTabs = () => {
   const tabs = [{
     name: 'diagnostics',
     title: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('Diagnostics', 'publishpress-hub'),
+    className: 'pp-hub-settings-tab'
+  }, {
+    name: 'usage',
+    title: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('Usage', 'publishpress-hub'),
     className: 'pp-hub-settings-tab'
   }];
   if (debugModeEnabled) {
@@ -453,6 +461,9 @@ const updateSelectedTabInUrl = tabName => {
   window.history.replaceState({}, '', currentUrl.toString());
 };
 const renderTab = tab => {
+  if (tab.name === 'usage') {
+    return /*#__PURE__*/React.createElement(_settings_UsageTab__WEBPACK_IMPORTED_MODULE_7__.UsageTab, null);
+  }
   if (tab.name === 'debug-log') {
     return /*#__PURE__*/React.createElement(_settings_DebugLogTab__WEBPACK_IMPORTED_MODULE_6__.DebugLogTab, null);
   }
@@ -939,12 +950,34 @@ __webpack_require__.r(__webpack_exports__);
 
 
 const {
-  debugModeEnabled: initialDebugMode
+  debugModeEnabled: initialDebugMode,
+  licenseConnectionFailures = [],
+  licenseConnectionDisplayTimes = []
 } = window.ppHubSettingsPageConfig || {};
 const DiagnosticsTabComponent = () => {
   const [debugMode, setDebugMode] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(Boolean(initialDebugMode));
   const [isSaving, setIsSaving] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
   const [notice, setNotice] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
+  const [failures, setFailures] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(licenseConnectionFailures);
+  const [isClearing, setIsClearing] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const clearHistory = async () => {
+    setIsClearing(true);
+    setNotice(null);
+    try {
+      await _wordpress_api_fetch__WEBPACK_IMPORTED_MODULE_2___default()({
+        path: '/publishpress-hub/v1/settings/license-connection-history/clear',
+        method: 'POST'
+      });
+      setFailures([]);
+    } catch {
+      setNotice({
+        status: 'error',
+        message: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('Could not clear license connection history.', 'publishpress-hub')
+      });
+    } finally {
+      setIsClearing(false);
+    }
+  };
   const handleDebugModeChange = async newValue => {
     setIsSaving(true);
     setNotice(null);
@@ -980,6 +1013,24 @@ const DiagnosticsTabComponent = () => {
     isDismissible: true,
     onRemove: () => setNotice(null)
   }, notice.message), /*#__PURE__*/React.createElement("div", {
+    className: "pp-hub-diagnostics-tab__section"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "pp-hub-diagnostics-tab__section-title"
+  }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('Recent license connection failures', 'publishpress-hub')), failures.length === 0 ? /*#__PURE__*/React.createElement("p", null, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('No license connection failures recorded.', 'publishpress-hub')) : /*#__PURE__*/React.createElement("div", {
+    className: "pp-hub-diagnostics-tab__failure-history"
+  }, /*#__PURE__*/React.createElement("ul", null, failures.map((record, index) => /*#__PURE__*/React.createElement("li", {
+    key: index
+  }, /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", null, /*#__PURE__*/React.createElement("time", {
+    dateTime: record.time_utc
+  }, licenseConnectionDisplayTimes[index] || record.time_utc), ' (', record.edd_action, ", ", record.class, ')'), /*#__PURE__*/React.createElement("pre", null, JSON.stringify(record, null, 2)))))), /*#__PURE__*/React.createElement("div", {
+    className: "pp-hub-diagnostics-tab__failure-actions"
+  }, /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Button, {
+    variant: "secondary",
+    isDestructive: true,
+    isBusy: isClearing,
+    disabled: isClearing,
+    onClick: clearHistory
+  }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('Clear failure history', 'publishpress-hub'))))), /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-diagnostics-tab__section"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "pp-hub-diagnostics-tab__section-title"
@@ -1146,6 +1197,220 @@ const RequestsLogViewComponent = ({
   }))));
 };
 const RequestsLogView = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.memo)(RequestsLogViewComponent);
+
+/***/ },
+
+/***/ "./resources/src/jsx/components/pages/settings/UsageTab.jsx"
+/*!******************************************************************!*\
+  !*** ./resources/src/jsx/components/pages/settings/UsageTab.jsx ***!
+  \******************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   UsageTab: () => (/* binding */ UsageTab)
+/* harmony export */ });
+/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @wordpress/element */ "@wordpress/element");
+/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_wordpress_element__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @wordpress/components */ "@wordpress/components");
+/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _wordpress_api_fetch__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @wordpress/api-fetch */ "@wordpress/api-fetch");
+/* harmony import */ var _wordpress_api_fetch__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_wordpress_api_fetch__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var _publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @publishpress-hub/i18n */ "@publishpress-hub/i18n");
+/* harmony import */ var _publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__);
+/**
+ * Usage settings tab.
+ *
+ * @author PublishPress
+ * @copyright Copyright (c) 2026, PublishPress
+ * @license GPL v2 or later
+ * @since 1.2.0
+ */
+
+
+
+
+
+const UsageTab = () => {
+  const [enabled, setEnabled] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(window.ppHubSettingsPageConfig?.usageEnabled ?? true);
+  const [saving, setSaving] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const [error, setError] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const updateUsage = async newValue => {
+    setSaving(true);
+    setError(false);
+    try {
+      await _wordpress_api_fetch__WEBPACK_IMPORTED_MODULE_2___default()({
+        path: '/publishpress-hub/v1/settings/usage',
+        method: 'POST',
+        data: {
+          enabled: newValue
+        }
+      });
+      window.location.reload();
+    } catch {
+      setEnabled(!newValue);
+      setError(true);
+      setSaving(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement("div", null, error && /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Notice, {
+    status: "error",
+    onRemove: () => setError(false)
+  }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('Failed to save the setting. Please try again.', 'publishpress-hub')), /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.CheckboxControl, {
+    label: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('Show the Usage screen', 'publishpress-hub'),
+    help: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_3__.__)('PublishPress does not collect this information. These counts stay on this site.', 'publishpress-hub'),
+    checked: enabled,
+    disabled: saving,
+    onChange: async newValue => {
+      setEnabled(newValue);
+      await updateUsage(newValue);
+    }
+  }));
+};
+
+/***/ },
+
+/***/ "./resources/src/jsx/components/pages/usage-page.jsx"
+/*!***********************************************************!*\
+  !*** ./resources/src/jsx/components/pages/usage-page.jsx ***!
+  \***********************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   UsagePage: () => (/* binding */ UsagePage)
+/* harmony export */ });
+/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @wordpress/element */ "@wordpress/element");
+/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_wordpress_element__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @wordpress/components */ "@wordpress/components");
+/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @publishpress-hub/i18n */ "@publishpress-hub/i18n");
+/* harmony import */ var _publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var _admin_page__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../admin-page */ "./resources/src/jsx/components/admin-page/index.jsx");
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
+/**
+ * Usage page.
+ *
+ * @author PublishPress
+ * @copyright Copyright (c) 2026, PublishPress
+ * @license GPL v2 or later
+ * @since 1.2.0
+ */
+
+
+
+
+
+const UsageMetric = ({
+  count,
+  text
+}) => {
+  const displayCount = String(count);
+  const hasLeadingCount = text.startsWith(`${displayCount} `) || text.startsWith(`${displayCount}\u00a0`);
+  return /*#__PURE__*/React.createElement("li", {
+    className: "pp-hub-usage__metric"
+  }, hasLeadingCount ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("strong", {
+    className: "pp-hub-usage__value"
+  }, displayCount), /*#__PURE__*/React.createElement("span", null, text.slice(displayCount.length))) : text);
+};
+const UsageSection = ({
+  section,
+  pluginIconBaseUrl
+}) => {
+  const {
+    id,
+    iconPath,
+    label,
+    lines
+  } = section;
+  const headingId = `pp-hub-usage-heading-${id}`;
+  return /*#__PURE__*/React.createElement("section", {
+    className: "pp-hub-usage__section",
+    "aria-labelledby": headingId
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "pp-hub-usage__section-heading"
+  }, iconPath ? /*#__PURE__*/React.createElement("img", {
+    src: `${pluginIconBaseUrl}/${iconPath}-96x96.png`,
+    width: 40,
+    height: 40,
+    alt: ""
+  }) : /*#__PURE__*/React.createElement("span", {
+    className: "pp-hub-usage__icon"
+  }, /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Dashicon, {
+    icon: "admin-plugins",
+    "aria-hidden": "true"
+  })), /*#__PURE__*/React.createElement("h2", {
+    id: headingId
+  }, label)), /*#__PURE__*/React.createElement("ul", {
+    className: "pp-hub-usage__metrics",
+    role: "list"
+  }, lines.map(line => /*#__PURE__*/React.createElement(UsageMetric, _extends({
+    key: line.id
+  }, line)))));
+};
+const UsagePage = ({
+  logoUrl,
+  pluginIconBaseUrl,
+  sections,
+  refreshUrl,
+  refreshAction,
+  refreshNonce
+}) => {
+  const [isRefreshing, setIsRefreshing] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  return /*#__PURE__*/React.createElement(_admin_page__WEBPACK_IMPORTED_MODULE_3__.AdminPageLayout, {
+    title: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('Usage', 'publishpress-hub'),
+    logoUrl: logoUrl,
+    titleChildren: /*#__PURE__*/React.createElement("form", {
+      action: refreshUrl,
+      method: "post",
+      onSubmit: () => setIsRefreshing(true)
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "hidden",
+      name: "action",
+      value: refreshAction
+    }), /*#__PURE__*/React.createElement("input", {
+      type: "hidden",
+      name: "_wpnonce",
+      value: refreshNonce
+    }), /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Button, {
+      type: "submit",
+      variant: "secondary",
+      icon: "update",
+      isBusy: isRefreshing,
+      disabled: isRefreshing
+    }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('Refresh counts', 'publishpress-hub')))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "pp-hub-usage"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "pp-hub-usage__privacy"
+  }, /*#__PURE__*/React.createElement("span", null, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('PublishPress does not collect this information. These counts stay on this site.', 'publishpress-hub'))), sections.length === 0 ? /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Card, null, /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.CardBody, {
+    className: "pp-hub-usage__empty"
+  }, /*#__PURE__*/React.createElement("svg", {
+    className: "pp-hub-usage__empty-illustration",
+    viewBox: "0 0 120 120",
+    "aria-hidden": "true",
+    focusable: "false"
+  }, /*#__PURE__*/React.createElement("circle", {
+    className: "pp-hub-usage__empty-disc",
+    cx: "60",
+    cy: "60",
+    r: "60"
+  }), /*#__PURE__*/React.createElement("g", {
+    className: "pp-hub-usage__empty-glyph"
+  }, /*#__PURE__*/React.createElement("rect", {
+    x: "40",
+    y: "39",
+    width: "40",
+    height: "42",
+    rx: "4"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M49 70V63m11 7V55m11 15V49"
+  }))), /*#__PURE__*/React.createElement("h2", null, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('No usage data yet', 'publishpress-hub')), /*#__PURE__*/React.createElement("p", null, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('Usage counts will appear here when an active PublishPress plugin provides them.', 'publishpress-hub')))) : sections.map(section => /*#__PURE__*/React.createElement(UsageSection, {
+    key: section.id,
+    section: section,
+    pluginIconBaseUrl: pluginIconBaseUrl
+  }))));
+};
 
 /***/ },
 
@@ -1651,7 +1916,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _wordpress_api_fetch__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @wordpress/api-fetch */ "@wordpress/api-fetch");
 /* harmony import */ var _wordpress_api_fetch__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_wordpress_api_fetch__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var _components_pages_settings_page__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./components/pages/settings-page */ "./resources/src/jsx/components/pages/settings-page.jsx");
-/* harmony import */ var _utils_themeController__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./utils/themeController */ "./resources/src/jsx/utils/themeController.js");
+/* harmony import */ var _components_pages_usage_page__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./components/pages/usage-page */ "./resources/src/jsx/components/pages/usage-page.jsx");
+/* harmony import */ var _utils_themeController__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./utils/themeController */ "./resources/src/jsx/utils/themeController.js");
 /**
  * Settings page.
  *
@@ -1667,6 +1933,7 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
+
 const {
   apiNonce
 } = window.ppHubSettingsPageConfig || {};
@@ -1677,8 +1944,15 @@ if (settingsPageContainer) {
   }
   const root = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.createRoot)(settingsPageContainer);
   root.render(/*#__PURE__*/React.createElement(_components_pages_settings_page__WEBPACK_IMPORTED_MODULE_2__.SettingsPage, null));
-  const currentTheme = (0,_utils_themeController__WEBPACK_IMPORTED_MODULE_3__.getCurrentTheme)();
-  (0,_utils_themeController__WEBPACK_IMPORTED_MODULE_3__.setTheme)(currentTheme);
+  const currentTheme = (0,_utils_themeController__WEBPACK_IMPORTED_MODULE_4__.getCurrentTheme)();
+  (0,_utils_themeController__WEBPACK_IMPORTED_MODULE_4__.setTheme)(currentTheme);
+}
+const usagePageContainer = document.getElementById('publishpress-hub-usage-page-container');
+const usageConfig = window.ppHubUsagePageConfig;
+if (usagePageContainer && usageConfig) {
+  const root = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.createRoot)(usagePageContainer);
+  root.render(/*#__PURE__*/React.createElement(_components_pages_usage_page__WEBPACK_IMPORTED_MODULE_3__.UsagePage, usageConfig));
+  (0,_utils_themeController__WEBPACK_IMPORTED_MODULE_4__.setTheme)((0,_utils_themeController__WEBPACK_IMPORTED_MODULE_4__.getCurrentTheme)());
 }
 })();
 

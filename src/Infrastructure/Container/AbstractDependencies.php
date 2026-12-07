@@ -132,6 +132,8 @@ abstract class AbstractDependencies
 
     public const LICENSE_ACTIVATION_SERVICE = 'publishpress-hub.infrastructure.edd.license-activation.service';
 
+    public const LICENSE_CONNECTION_DIAGNOSTICS = 'publishpress-hub.infrastructure.edd.license-connection-diagnostics';
+
     public const VERSION_CHECK_SERVICE = 'publishpress-hub.infrastructure.edd.version-check.service';
 
     public const LICENSE_STATUS_VALIDATOR = 'publishpress-hub.infrastructure.edd.license-status-validator';
@@ -213,6 +215,14 @@ abstract class AbstractDependencies
 
     public const PLUGINS_DASHBOARD_CONTROLLER = 'publishpress-hub.presentation.plugins-dashboard.controller';
 
+    public const SUPPORT_PAGE_CONTROLLER = 'publishpress-hub.presentation.support-page.controller';
+    public const REST_API_SUPPORT_CONTROLLER = 'publishpress-hub.presentation.rest-api.support.controller';
+    public const SUPPORT_TICKET_SERVICE = 'publishpress-hub.application.support-ticket.service';
+
+    public const USAGE_SERVICE = 'publishpress-hub.application.usage.service';
+
+    public const USAGE_PAGE_CONTROLLER = 'publishpress-hub.presentation.usage-page.controller';
+
     public const SETTINGS_PAGE_CONTROLLER = 'publishpress-hub.presentation.settings-page.controller';
 
     public const MCP_SETUP_SERVICE = 'publishpress-hub.application.mcp.setup.service';
@@ -230,6 +240,8 @@ abstract class AbstractDependencies
     public const DEBUG_LOG_SERVICE = 'publishpress-hub.infrastructure.debug.log-service';
 
     public const GET_DIAGNOSTICS_SETTINGS_USE_CASE = 'publishpress-hub.application.use-case.settings.get-diagnostics';
+
+    public const UPDATE_USAGE_SETTINGS_USE_CASE = 'publishpress-hub.application.use-case.settings.update-usage';
 
     public const UPDATE_DIAGNOSTICS_SETTINGS_USE_CASE = 'publishpress-hub.application.use-case.settings.update-diagnostics';
 

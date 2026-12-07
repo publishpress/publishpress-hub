@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace PublishPress\Hub\Infrastructure\Remote\Exception;
 
 use PublishPress\Hub\Domain\Exception\ExceptionCode;
+use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseConnectionDiagnostics;
 use PublishPress\Hub\Infrastructure\Exception\Base\InfrastructureException;
 
 \defined('ABSPATH') || exit;
@@ -28,10 +29,9 @@ class RemoteAccessDeniedException extends InfrastructureException
     public function __construct(array $context = [])
     {
         parent::__construct(
-            esc_html__(
-                'The license server denied this request. This can happen when a license key or site has been blocked. Please contact PublishPress support for help.', // phpcs:ignore Generic.Files.LineLength
-                'publishpress-hub'
-            ),
+            ($context['license_connection_failure']['class'] ?? '') === LicenseConnectionDiagnostics::CHALLENGE
+                ? esc_html__('A security check blocked the connection to the license server.', 'publishpress-hub')
+                : esc_html__('The license server refused the connection.', 'publishpress-hub'),
             ExceptionCode::REMOTE_ACCESS_DENIED,
             $context
         );

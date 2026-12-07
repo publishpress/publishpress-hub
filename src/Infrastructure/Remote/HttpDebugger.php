@@ -14,12 +14,17 @@ declare(strict_types=1);
 
 namespace PublishPress\Hub\Infrastructure\Remote;
 
+use PublishPress\Hub\Infrastructure\Debug\DebugLogService;
 use WP_Error;
 
 \defined('ABSPATH') || exit;
 
 class HttpDebugger
 {
+    private const MAX_DEBUG_BODY_BYTES = 65536;
+
+    private const LARGE_BODY_OMITTED = '[Body omitted: exceeds debug size limit]';
+
     private const DEBUG_PREFIX = 'HTTP_DEBUG';
 
     private const LEGACY_CONSTANT = 'PUBLISHPRESS_HUB_DEBUG_REMOTE';
@@ -31,6 +36,7 @@ class HttpDebugger
     private const REDACTED_VALUE = '[REDACTED]';
 
     private const SENSITIVE_KEYS = [
+        'x_publishpress_license',
         'api_key',
         'apikey',
         'auth',
@@ -331,14 +337,7 @@ class HttpDebugger
                 return;
             }
 
-            // WP_Filesystem has no locked append operation; keep concurrent local log entries intact.
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_file_put_contents
-            $bytesWritten = file_put_contents(self::$logFilePath, $logMessage . "\n", FILE_APPEND | LOCK_EX);
-
-            if ($bytesWritten !== false) {
-                // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_chmod, WordPressVIPMinimum.Functions.RestrictedFunctions.chmod_chmod
-                chmod(self::$logFilePath, 0600);
-            }
+            DebugLogService::appendEntry(self::$logFilePath, $logMessage . "\n");
 
             return;
         }
@@ -397,6 +396,10 @@ class HttpDebugger
      */
     private static function sanitizeResponseBody(string $rawBody): string
     {
+        if (strlen($rawBody) > self::MAX_DEBUG_BODY_BYTES) {
+            return self::LARGE_BODY_OMITTED;
+        }
+
         $decodedBody = json_decode($rawBody, true);
 
         if (!is_array($decodedBody)) {
@@ -426,6 +429,10 @@ class HttpDebugger
 
         if (!is_string($body)) {
             return $body;
+        }
+
+        if (strlen($body) > self::MAX_DEBUG_BODY_BYTES) {
+            return self::LARGE_BODY_OMITTED;
         }
 
         $decodedJson = json_decode($body, true);
@@ -497,6 +504,18 @@ class HttpDebugger
      */
     private static function isAllowedRequestUrl(string $url): bool
     {
+        parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $query);
+        $route = $query['rest_route'] ?? '';
+
+        // Support requests contain private ticket content and license credentials.
+        $path = (string) wp_parse_url($url, PHP_URL_PATH);
+        if (
+            strpos($path, '/wp-json/licensed-support/v1/') !== false
+            || (is_string($route) && strpos($route, '/publishpress-support/v1/') === 0)
+        ) {
+            return false;
+        }
+
         $host = self::extractHost($url);
 
         return $host !== null && in_array($host, self::$allowedRequestHosts, true);
