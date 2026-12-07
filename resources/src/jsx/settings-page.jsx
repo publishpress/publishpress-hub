@@ -13,6 +13,7 @@ import { createRoot } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 
 import { SettingsPage } from './components/pages/settings-page';
+import { UsagePage } from './components/pages/usage-page';
 import { getCurrentTheme, setTheme } from './utils/themeController';
 
 const { apiNonce } = window.ppHubSettingsPageConfig || {};
@@ -29,4 +30,14 @@ if (settingsPageContainer) {
 
     const currentTheme = getCurrentTheme();
     setTheme(currentTheme);
+}
+
+const usagePageContainer = document.getElementById('publishpress-hub-usage-page-container');
+const usageConfig = window.ppHubUsagePageConfig;
+
+if (usagePageContainer && usageConfig) {
+    const root = createRoot(usagePageContainer);
+    root.render(<UsagePage {...usageConfig} />);
+
+    setTheme(getCurrentTheme());
 }

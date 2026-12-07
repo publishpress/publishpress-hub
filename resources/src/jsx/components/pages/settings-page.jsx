@@ -17,6 +17,7 @@ import { __ } from '@publishpress-hub/i18n';
 import { AdminPageLayout } from '../admin-page';
 import { DiagnosticsTab } from './settings/DiagnosticsTab';
 import { DebugLogTab } from './settings/DebugLogTab';
+import { UsageTab } from './settings/UsageTab';
 
 const {
     logoUrl,
@@ -30,6 +31,11 @@ const buildTabs = () => {
         {
             name: 'diagnostics',
             title: __('Diagnostics', 'publishpress-hub'),
+            className: 'pp-hub-settings-tab',
+        },
+        {
+            name: 'usage',
+            title: __('Usage', 'publishpress-hub'),
             className: 'pp-hub-settings-tab',
         },
     ];
@@ -70,6 +76,10 @@ const updateSelectedTabInUrl = (tabName) => {
 };
 
 const renderTab = (tab) => {
+    if (tab.name === 'usage') {
+        return <UsageTab />;
+    }
+
     if (tab.name === 'debug-log') {
         return <DebugLogTab />;
     }
