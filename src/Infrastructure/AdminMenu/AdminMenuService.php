@@ -232,7 +232,8 @@ class AdminMenuService implements AdminMenuServiceInterface, BootableInterface
         foreach ($submenu[self::MENU_SLUG] ?? [] as $position => $item) {
             if ($item[2] === 'publishpress-hub-support') {
                 $submenu[self::MENU_SLUG][$position][0] .= $supportBadge;
-            } elseif ($item[2] === 'publishpress-hub-plugins-dashboard'
+            } elseif (
+                $item[2] === 'publishpress-hub-plugins-dashboard'
                 || ($this->mainMenuPageSlug === 'publishpress-hub-plugins-dashboard' && $item[2] === self::MENU_SLUG)
             ) {
                 $submenu[self::MENU_SLUG][$position][0] .= $updateBadge;

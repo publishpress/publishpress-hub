@@ -509,7 +509,8 @@ class HttpDebugger
 
         // Support requests contain private ticket content and license credentials.
         $path = (string) wp_parse_url($url, PHP_URL_PATH);
-        if (strpos($path, '/wp-json/licensed-support/v1/') !== false
+        if (
+            strpos($path, '/wp-json/licensed-support/v1/') !== false
             || (is_string($route) && strpos($route, '/publishpress-support/v1/') === 0)
         ) {
             return false;

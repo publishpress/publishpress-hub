@@ -389,7 +389,7 @@ final class SupportTicketService
                 return $error;
             }
 
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- PHP upload verified above.
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPressVIPMinimum.Performance.FetchingRemoteData.FileGetContentsUnknown -- Reads a verified local PHP upload.
             $contents = file_get_contents($path);
             if ($contents === false) {
                 return $error;
@@ -492,7 +492,8 @@ final class SupportTicketService
     public function getMenuUnreadCount(): int
     {
         $ids = $this->getThreadIds();
-        if ($ids && get_transient($this->ticketOptionPrefix() . 'unread_scan') !== 'completed'
+        if (
+            $ids && get_transient($this->ticketOptionPrefix() . 'unread_scan') !== 'completed'
             && !wp_next_scheduled(self::REFRESH_UNREAD_HOOK)
         ) {
             wp_schedule_single_event(time(), self::REFRESH_UNREAD_HOOK);
@@ -508,11 +509,13 @@ final class SupportTicketService
         $prefix = $this->ticketOptionPrefix();
         $lockOption = $prefix . 'unread_lock';
         $lockExpires = time() + self::UNREAD_SCAN_LOCK_SECONDS;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching -- Lock operations must use current database state.
         $wpdb->query($wpdb->prepare(
             "DELETE FROM {$wpdb->options} WHERE option_name = %s AND CAST(option_value AS UNSIGNED) < %d",
             $lockOption,
             time()
         ));
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching -- Lock operations must use current database state.
         $acquired = $wpdb->query($wpdb->prepare(
             "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %d, 'no')",
             $lockOption,
@@ -550,6 +553,7 @@ final class SupportTicketService
             set_transient($scanKey, $offset, HOUR_IN_SECONDS);
             wp_schedule_single_event(time() + 15, self::REFRESH_UNREAD_HOOK);
         } finally {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching -- Lock operations must use current database state.
             $wpdb->delete($wpdb->options, ['option_name' => $lockOption, 'option_value' => (string) $lockExpires]);
         }
     }

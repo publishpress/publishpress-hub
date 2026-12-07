@@ -129,6 +129,7 @@ final class SupportController implements BootableInterface
         header('Content-Type: application/octet-stream');
         header('X-Content-Type-Options: nosniff');
         header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($fileName));
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Validated binary download with attachment and nosniff headers.
         echo $contents;
         exit;
     }
