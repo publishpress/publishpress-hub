@@ -708,7 +708,10 @@ return [
         fn(ContainerInterface $container) => new SupportTicketService(
             $container->get(AbstractDependencies::LICENSE_MANAGEMENT_SERVICE),
             $container->get(AbstractDependencies::PLUGIN_FAMILY_REPOSITORY),
-            new SupportProxyClient($container->get(AbstractDependencies::EDD_SUBSCRIPTION_API_URL)),
+            new SupportProxyClient(
+                $container->get(AbstractDependencies::EDD_SUBSCRIPTION_API_URL),
+                $container->get(AbstractDependencies::DEBUG_LOG_SERVICE)
+            ),
             $container->get(AbstractDependencies::PLUGIN_STATUS_SERVICE)
         ),
 

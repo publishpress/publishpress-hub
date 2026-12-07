@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PublishPress\Hub\Infrastructure\Support;
 
+use PublishPress\Hub\Infrastructure\Debug\DebugLogService;
+use PublishPress\Hub\Infrastructure\Remote\HttpDebugger;
 use WP_Error;
 
 \defined('ABSPATH') || exit;
@@ -12,7 +14,7 @@ final class SupportProxyClient
 {
     private string $eddSubscriptionApiUrl;
 
-    public function __construct(string $eddSubscriptionApiUrl)
+    public function __construct(string $eddSubscriptionApiUrl, private ?DebugLogService $debugLog = null)
     {
         $this->eddSubscriptionApiUrl = $eddSubscriptionApiUrl;
     }
@@ -58,6 +60,15 @@ final class SupportProxyClient
             ],
             'body' => $payload,
         ]);
+
+        if ($this->debugLog !== null && HttpDebugger::isDebugEnabled()) {
+            $this->debugLog->write('SUPPORT PROXY', [
+                'time_utc' => gmdate('c'),
+                'site_host' => wp_parse_url((string) ($body['site'] ?? ''), PHP_URL_HOST),
+                'item_id' => (int) ($body['item_id'] ?? 0),
+                'http_status' => is_wp_error($response) ? 0 : wp_remote_retrieve_response_code($response),
+            ]);
+        }
 
         if (!is_wp_error($response)) {
             $status = wp_remote_retrieve_response_code($response);

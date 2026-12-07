@@ -622,7 +622,8 @@ const SupportPage = () => {
       }
     }));
   };
-  const showError = error => setNotice({
+  const showError = (error, placement) => setNotice({
+    placement,
     status: 'error',
     message: error.message || (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('The support request failed. Please try again.', 'publishpress-hub')
   });
@@ -640,13 +641,13 @@ const SupportPage = () => {
       rememberSummary(id, ticket);
     }
   };
-  const runAction = async action => {
+  const runAction = async (action, placement) => {
     setBusy(true);
     setNotice(null);
     try {
       await action();
     } catch (error) {
-      showError(error);
+      showError(error, placement);
     } finally {
       setBusy(false);
     }
@@ -760,7 +761,7 @@ const SupportPage = () => {
       } catch {
         // FreeScout can take a moment to make a new conversation available for reads.
       }
-    });
+    }, 'ticket');
   };
   const refreshThread = async () => {
     setIsRefreshing(true);
@@ -806,7 +807,7 @@ const SupportPage = () => {
       } else {
         await loadThread(selectedId);
       }
-    });
+    }, 'reply');
     setIsSendingReply(false);
   };
   const selectThread = id => {
@@ -828,7 +829,7 @@ const SupportPage = () => {
   }, /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-support",
     "aria-busy": busy
-  }, notice && /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Notice, {
+  }, notice && !notice.placement && /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Notice, {
     status: notice.status,
     onRemove: () => setNotice(null)
   }, notice.message), /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Card, {
@@ -893,7 +894,10 @@ const SupportPage = () => {
     variant: "primary",
     disabled: busy || !family || !subject.trim() || !message.trim(),
     isLoading: busy
-  }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Send ticket', 'publishpress-hub')))) : /*#__PURE__*/React.createElement("div", {
+  }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Send ticket', 'publishpress-hub'))), notice?.placement === 'ticket' && /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Notice, {
+    status: "error",
+    onRemove: () => setNotice(null)
+  }, notice.message)) : /*#__PURE__*/React.createElement("div", {
     className: support.ids.length ? `pp-hub-support__workspace${siteDetails ? ' pp-hub-support__workspace--with-details' : ''}` : undefined
   }, support.ids.length === 0 ? /*#__PURE__*/React.createElement("p", {
     className: "pp-hub-support__empty"
@@ -1001,7 +1005,10 @@ const SupportPage = () => {
     variant: "primary",
     disabled: busy || !reply.trim(),
     isLoading: isSendingReply
-  }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Send reply', 'publishpress-hub')))), /*#__PURE__*/React.createElement("div", {
+  }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Send reply', 'publishpress-hub'))), notice?.placement === 'reply' && /*#__PURE__*/React.createElement(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Notice, {
+    status: "error",
+    onRemove: () => setNotice(null)
+  }, notice.message)), /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-support__messages"
   }, [...(thread.threads || [])].reverse().map(({
     id,

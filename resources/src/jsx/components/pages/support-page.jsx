@@ -234,7 +234,8 @@ export const SupportPage = () => {
         }));
     };
 
-    const showError = (error) => setNotice({
+    const showError = (error, placement) => setNotice({
+        placement,
         status: 'error',
         message: error.message || __('The support request failed. Please try again.', 'publishpress-hub'),
     });
@@ -253,14 +254,14 @@ export const SupportPage = () => {
         }
     };
 
-    const runAction = async (action) => {
+    const runAction = async (action, placement) => {
         setBusy(true);
         setNotice(null);
 
         try {
             await action();
         } catch (error) {
-            showError(error);
+            showError(error, placement);
         } finally {
             setBusy(false);
         }
@@ -372,7 +373,7 @@ export const SupportPage = () => {
             } catch {
                 // FreeScout can take a moment to make a new conversation available for reads.
             }
-        });
+        }, 'ticket');
     };
 
     const refreshThread = async () => {
@@ -417,7 +418,7 @@ export const SupportPage = () => {
             } else {
                 await loadThread(selectedId);
             }
-        });
+        }, 'reply');
 
         setIsSendingReply(false);
     };
@@ -449,7 +450,7 @@ export const SupportPage = () => {
             )}
         >
             <div className="pp-hub-support" aria-busy={busy}>
-                {notice && (
+                {notice && !notice.placement && (
                     <Notice status={notice.status} onRemove={() => setNotice(null)}>
                         {notice.message}
                     </Notice>
@@ -533,6 +534,11 @@ export const SupportPage = () => {
                                                 {__('Send ticket', 'publishpress-hub')}
                                             </Button>
                                         </div>
+                                        {notice?.placement === 'ticket' && (
+                                            <Notice status="error" onRemove={() => setNotice(null)}>
+                                                {notice.message}
+                                            </Notice>
+                                        )}
                                     </form>
                                 ) : (
                                     <div className={support.ids.length
@@ -679,6 +685,11 @@ export const SupportPage = () => {
                                                                 {__('Send reply', 'publishpress-hub')}
                                                             </Button>
                                                         </div>
+                                                        {notice?.placement === 'reply' && (
+                                                            <Notice status="error" onRemove={() => setNotice(null)}>
+                                                                {notice.message}
+                                                            </Notice>
+                                                        )}
                                                     </form>
                                                 )}
                                                 <div className="pp-hub-support__messages">
