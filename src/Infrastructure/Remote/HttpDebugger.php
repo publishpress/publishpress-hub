@@ -36,6 +36,7 @@ class HttpDebugger
     private const REDACTED_VALUE = '[REDACTED]';
 
     private const SENSITIVE_KEYS = [
+        'x_publishpress_license',
         'api_key',
         'apikey',
         'auth',
@@ -503,6 +504,18 @@ class HttpDebugger
      */
     private static function isAllowedRequestUrl(string $url): bool
     {
+        parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $query);
+        $route = $query['rest_route'] ?? '';
+
+        // Support requests contain private ticket content and license credentials.
+        $path = (string) wp_parse_url($url, PHP_URL_PATH);
+        if (
+            strpos($path, '/wp-json/licensed-support/v1/') !== false
+            || (is_string($route) && strpos($route, '/publishpress-support/v1/') === 0)
+        ) {
+            return false;
+        }
+
         $host = self::extractHost($url);
 
         return $host !== null && in_array($host, self::$allowedRequestHosts, true);

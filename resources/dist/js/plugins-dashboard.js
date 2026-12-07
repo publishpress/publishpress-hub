@@ -162,7 +162,8 @@ const LOGO_TEXT = "Hub";
 const AdminPageHeaderComponent = ({
   logoUrl,
   children,
-  compact = false
+  compact = false,
+  showSupportLink = true
 }) => {
   // Memoize the header class computation
   const headerClass = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
@@ -178,13 +179,12 @@ const AdminPageHeaderComponent = ({
     className: "pp-hub-admin-page-header__logo-text"
   }, LOGO_TEXT), /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-admin-page-header__content"
-  }, children), /*#__PURE__*/React.createElement("div", {
+  }, children), showSupportLink && /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-admin-page-header__actions"
   }, /*#__PURE__*/React.createElement(_buttons_button__WEBPACK_IMPORTED_MODULE_1__["default"], {
     variant: "secondary",
-    href: "https://publishpress.com/publishpress-support/",
-    target: "_blank",
-    rel: "noopener noreferrer",
+    href: "admin.php?page=publishpress-hub-support",
+    target: "_self",
     icon: "editor-help"
   }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('Get Support', 'publishpress-hub'))));
 };
@@ -260,12 +260,14 @@ const AdminPageLayout = ({
   title,
   logoUrl,
   children,
-  titleChildren
+  titleChildren,
+  showSupportLink
 }) => {
   return /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-admin-page-layout"
   }, /*#__PURE__*/React.createElement(_header__WEBPACK_IMPORTED_MODULE_1__.AdminPageHeader, {
-    logoUrl: logoUrl
+    logoUrl: logoUrl,
+    showSupportLink: showSupportLink
   }), /*#__PURE__*/React.createElement(_container__WEBPACK_IMPORTED_MODULE_0__.AdminPageContainer, null, title && /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-admin-page-layout__title-container"
   }, /*#__PURE__*/React.createElement("h1", {
