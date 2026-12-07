@@ -24,6 +24,7 @@ final class SupportTicketService
     private PluginFamilyRepositoryInterface $families;
     private SupportProxyClient $proxy;
     private PluginStatusService $pluginStatus;
+    private ?int $menuUnreadCount = null;
 
     public function __construct(
         LicenseManagementServiceInterface $licenses,
@@ -532,15 +533,21 @@ final class SupportTicketService
 
     public function getMenuUnreadCount(): int
     {
-        $ids = $this->getThreadIds();
-        if (
-            $ids && get_transient($this->ticketOptionPrefix() . 'unread_scan') !== 'completed'
-            && !wp_next_scheduled(self::REFRESH_UNREAD_HOOK)
-        ) {
-            wp_schedule_single_event(time(), self::REFRESH_UNREAD_HOOK);
+        if ($this->menuUnreadCount !== null) {
+            return $this->menuUnreadCount;
         }
 
-        return array_sum($this->getUnreadCounts($ids));
+        $ids = $this->getThreadIds();
+        if ($ids && !wp_next_scheduled(self::REFRESH_UNREAD_HOOK)) {
+            $delay = get_transient($this->ticketOptionPrefix() . 'unread_scan') === 'completed'
+                ? self::UNREAD_REFRESH_INTERVAL
+                : 0;
+            wp_schedule_single_event(time() + $delay, self::REFRESH_UNREAD_HOOK);
+        }
+
+        $this->menuUnreadCount = array_sum($this->getUnreadCounts($ids));
+
+        return $this->menuUnreadCount;
     }
 
     public function refreshUnreadCounts(): void
@@ -571,11 +578,17 @@ final class SupportTicketService
             $scanKey = $prefix . 'unread_scan';
             $progress = get_transient($scanKey);
             if ($progress === 'completed') {
+                wp_schedule_single_event(time() + self::UNREAD_REFRESH_INTERVAL, self::REFRESH_UNREAD_HOOK);
                 return;
             }
 
             $offset = max(0, (int) $progress);
             $ids = $this->getThreadIds();
+            if ($ids === []) {
+                delete_transient($scanKey);
+                return;
+            }
+
             $deadline = microtime(true) + 8;
             foreach (array_slice($ids, $offset, 10) as $id) {
                 if (microtime(true) + self::UNREAD_REQUEST_TIMEOUT > $deadline) {
@@ -588,6 +601,7 @@ final class SupportTicketService
 
             if ($offset >= count($ids)) {
                 set_transient($scanKey, 'completed', self::UNREAD_REFRESH_INTERVAL);
+                wp_schedule_single_event(time() + self::UNREAD_REFRESH_INTERVAL, self::REFRESH_UNREAD_HOOK);
                 return;
             }
 
