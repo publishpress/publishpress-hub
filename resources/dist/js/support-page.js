@@ -842,7 +842,9 @@ const SupportPage = () => {
     className: "pp-hub-support__heading"
   }, /*#__PURE__*/React.createElement("h2", null, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Support tickets', 'publishpress-hub'))), /*#__PURE__*/React.createElement("p", null, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('You need a valid PublishPress license to use support tickets.', 'publishpress-hub')), /*#__PURE__*/React.createElement(_buttons_button__WEBPACK_IMPORTED_MODULE_2__["default"], {
     variant: "primary",
-    href: buyUrl
+    href: buyUrl,
+    target: "_blank",
+    rel: "noopener noreferrer"
   }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Buy a license', 'publishpress-hub'))), support?.licensed && /*#__PURE__*/React.createElement(React.Fragment, null, isComposing && /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-support__heading"
   }, /*#__PURE__*/React.createElement("h2", null, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('New support ticket', 'publishpress-hub'))), isComposing ? /*#__PURE__*/React.createElement("form", {

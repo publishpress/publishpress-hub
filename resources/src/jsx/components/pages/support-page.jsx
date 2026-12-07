@@ -473,7 +473,7 @@ export const SupportPage = () => {
                                     <h2>{__('Support tickets', 'publishpress-hub')}</h2>
                                 </div>
                                 <p>{__('You need a valid PublishPress license to use support tickets.', 'publishpress-hub')}</p>
-                                <Button variant="primary" href={buyUrl}>
+                                <Button variant="primary" href={buyUrl} target="_blank" rel="noopener noreferrer">
                                     {__('Buy a license', 'publishpress-hub')}
                                 </Button>
                             </>

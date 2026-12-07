@@ -1252,6 +1252,7 @@ footer .pp-hub-footer-logo img {
 
 .pp-hub-button.is-primary:focus {
     background-color: var(--pp-hub-button-bg-primary-hover);
+    color: var(--pp-hub-button-text-primary-hover);
     border-color: var(--pp-hub-button-border-primary);
     outline: 1px solid var(--pp-hub-button-border-primary);
 }
