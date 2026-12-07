@@ -454,6 +454,47 @@ final class SupportTicketService
         return is_string($credential) ? $credential : '';
     }
 
+    public function testConnection(string $familySlug): array
+    {
+        $family = $familySlug === '' ? null : $this->families->findFamilyBySlug($familySlug);
+        $families = $family === null ? $this->families->getAllFamilies() : [$family];
+
+        foreach ($families as $candidate) {
+            $item = $candidate->getProPlugin()->getDownloadId();
+            $key = $this->licenses->getStoredLicenseKey($item);
+            if ($key === null || $key === '') {
+                continue;
+            }
+
+            try {
+                $edd = $this->licenses->isLicenseActive($key, $item, true) ? 'active' : 'inactive';
+            } catch (\Exception $exception) {
+                $edd = 'check_failed';
+            }
+
+            $site = $this->siteUrl();
+            $installation = $this->getInstallationCredential();
+            $result = $this->proxy->request('/connection-test', $key, [
+                'site' => $site,
+                'installation' => $installation,
+                'item_id' => $item,
+            ], [], 12);
+            $error = is_wp_error($result) ? $result->get_error_data() : [];
+
+            return [
+                'site' => $site,
+                'item_id' => $item,
+                'edd' => $edd,
+                'support' => !is_wp_error($result) && ($result['authorized'] ?? false) === true
+                    ? 'authorized'
+                    : ($error['stage'] ?? 'probe_failed'),
+                'http_status' => (int) ($error['status'] ?? 200),
+            ];
+        }
+
+        return ['edd' => 'no_stored_license', 'support' => 'not_tested'];
+    }
+
     private function validLicenses(): \Generator
     {
         foreach ($this->families->getAllFamilies() as $family) {

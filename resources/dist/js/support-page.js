@@ -582,6 +582,7 @@ const SupportPage = () => {
   const [reply, setReply] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)('');
   const [busy, setBusy] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(true);
   const [isRefreshing, setIsRefreshing] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const [isTestingConnection, setIsTestingConnection] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
   const [isLoadingMore, setIsLoadingMore] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
   const [isSendingReply, setIsSendingReply] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
   const [notice, setNotice] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
@@ -815,17 +816,42 @@ const SupportPage = () => {
     setReplyAttachments([]);
     runAction(() => loadThread(id));
   };
+  const testConnection = async () => {
+    setIsTestingConnection(true);
+    await runAction(async () => {
+      const result = await _wordpress_api_fetch__WEBPACK_IMPORTED_MODULE_3___default()({
+        path: '/publishpress-hub/v1/support/connection-test',
+        method: 'POST',
+        data: {
+          family
+        }
+      });
+      const message = result.item_id ? (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.sprintf)(
+      // translators: 1: Site URL, 2: EDD product ID, 3: EDD result, 4: Support result, 5: HTTP status.
+      (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('%1$s (item %2$d). EDD: %3$s. Licensed Support: %4$s (HTTP %5$d).', 'publishpress-hub'), result.site, result.item_id, result.edd, result.support, result.http_status) : (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('No stored license is available for this connection test.', 'publishpress-hub');
+      setNotice({
+        status: result.support === 'authorized' ? 'success' : 'warning',
+        message
+      });
+    });
+    setIsTestingConnection(false);
+  };
   const firstMessage = thread?.threads?.[0];
   const siteDetails = firstMessage?.isCustomer ? firstMessage.body.match(siteDetailsPattern) : null;
   return /*#__PURE__*/React.createElement(_admin_page__WEBPACK_IMPORTED_MODULE_5__.AdminPageLayout, {
     showSupportLink: false,
     title: (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Support', 'publishpress-hub'),
     logoUrl: logoUrl,
-    titleChildren: support?.licensed && /*#__PURE__*/React.createElement(_buttons_button__WEBPACK_IMPORTED_MODULE_2__["default"], {
+    titleChildren: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(_buttons_button__WEBPACK_IMPORTED_MODULE_2__["default"], {
+      variant: "secondary",
+      disabled: busy,
+      isLoading: isTestingConnection,
+      onClick: testConnection
+    }, (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Test Support Connection', 'publishpress-hub')), support?.licensed && /*#__PURE__*/React.createElement(_buttons_button__WEBPACK_IMPORTED_MODULE_2__["default"], {
       variant: isComposing ? 'secondary' : 'primary',
       disabled: busy,
       onClick: () => setIsComposing(!isComposing)
-    }, isComposing ? (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Back to tickets', 'publishpress-hub') : (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('New ticket', 'publishpress-hub'))
+    }, isComposing ? (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('Back to tickets', 'publishpress-hub') : (0,_publishpress_hub_i18n__WEBPACK_IMPORTED_MODULE_4__.__)('New ticket', 'publishpress-hub')))
   }, /*#__PURE__*/React.createElement("div", {
     className: "pp-hub-support",
     "aria-busy": busy

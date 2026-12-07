@@ -6,6 +6,11 @@
     align-items: center;
 }
 
+#publishpress-hub-support-page-container .pp-hub-admin-page-layout__title-children {
+    flex-wrap: wrap;
+    gap: var(--pp-hub-spacing-sm);
+}
+
 #publishpress-hub-support-page-container .pp-hub-button {
     display: inline-flex;
     align-items: center;

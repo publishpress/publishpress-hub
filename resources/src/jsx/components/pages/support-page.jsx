@@ -210,6 +210,7 @@ export const SupportPage = () => {
     const [reply, setReply] = useState('');
     const [busy, setBusy] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const [isTestingConnection, setIsTestingConnection] = useState(false);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [isSendingReply, setIsSendingReply] = useState(false);
     const [notice, setNotice] = useState(null);
@@ -429,6 +430,30 @@ export const SupportPage = () => {
         runAction(() => loadThread(id));
     };
 
+    const testConnection = async () => {
+        setIsTestingConnection(true);
+        await runAction(async () => {
+            const result = await apiFetch({
+                path: '/publishpress-hub/v1/support/connection-test',
+                method: 'POST',
+                data: { family },
+            });
+            const message = result.item_id
+                ? sprintf(
+                    // translators: 1: Site URL, 2: EDD product ID, 3: EDD result, 4: Support result, 5: HTTP status.
+                    __('%1$s (item %2$d). EDD: %3$s. Licensed Support: %4$s (HTTP %5$d).', 'publishpress-hub'),
+                    result.site,
+                    result.item_id,
+                    result.edd,
+                    result.support,
+                    result.http_status
+                )
+                : __('No stored license is available for this connection test.', 'publishpress-hub');
+            setNotice({ status: result.support === 'authorized' ? 'success' : 'warning', message });
+        });
+        setIsTestingConnection(false);
+    };
+
     const firstMessage = thread?.threads?.[0];
     const siteDetails = firstMessage?.isCustomer ? firstMessage.body.match(siteDetailsPattern) : null;
 
@@ -437,16 +462,28 @@ export const SupportPage = () => {
             showSupportLink={false}
             title={__('Support', 'publishpress-hub')}
             logoUrl={logoUrl}
-            titleChildren={support?.licensed && (
-                <Button
-                    variant={isComposing ? 'secondary' : 'primary'}
-                    disabled={busy}
-                    onClick={() => setIsComposing(!isComposing)}
-                >
-                    {isComposing
-                        ? __('Back to tickets', 'publishpress-hub')
-                        : __('New ticket', 'publishpress-hub')}
-                </Button>
+            titleChildren={(
+                <>
+                    <Button
+                        variant="secondary"
+                        disabled={busy}
+                        isLoading={isTestingConnection}
+                        onClick={testConnection}
+                    >
+                        {__('Test Support Connection', 'publishpress-hub')}
+                    </Button>
+                    {support?.licensed && (
+                        <Button
+                            variant={isComposing ? 'secondary' : 'primary'}
+                            disabled={busy}
+                            onClick={() => setIsComposing(!isComposing)}
+                        >
+                            {isComposing
+                                ? __('Back to tickets', 'publishpress-hub')
+                                : __('New ticket', 'publishpress-hub')}
+                        </Button>
+                    )}
+                </>
             )}
         >
             <div className="pp-hub-support" aria-busy={busy}>

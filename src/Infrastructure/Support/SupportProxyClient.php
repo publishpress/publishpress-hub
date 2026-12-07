@@ -70,6 +70,10 @@ final class SupportProxyClient
             ]);
         }
 
+        if ($path === '/connection-test' && is_wp_error($response)) {
+            return new WP_Error('support_probe_transport', '', ['status' => 0, 'stage' => 'transport_error']);
+        }
+
         if (!is_wp_error($response)) {
             $status = wp_remote_retrieve_response_code($response);
             $data = json_decode(wp_remote_retrieve_body($response), true);
@@ -81,8 +85,38 @@ final class SupportProxyClient
             if (in_array($status, [400, 403, 404, 409, 429], true) && is_string($data['message'] ?? null)) {
                 $code = ($data['code'] ?? '') === 'support_write_expired' ? 'support_write_expired' : 'support_proxy_rejected';
 
-                return new WP_Error($code, sanitize_text_field($data['message']), ['status' => $status]);
+                $error = ['status' => $status];
+                if ($path === '/connection-test') {
+                    $stage = $data['data']['stage'] ?? '';
+                    $stages = [
+                        'edd_unavailable',
+                        'license_header_missing',
+                        'invalid_site',
+                        'invalid_installation',
+                        'license_not_recognized',
+                        'product_mismatch',
+                        'license_inactive',
+                        'site_inactive',
+                    ];
+                    if (in_array($stage, $stages, true)) {
+                        $error['stage'] = $stage;
+                    } elseif (($data['code'] ?? '') === 'invalid_support_customer') {
+                        $error['stage'] = 'invalid_support_customer';
+                    } elseif ($status === 429) {
+                        $error['stage'] = 'rate_limited';
+                    } elseif ($status === 404) {
+                        $error['stage'] = 'probe_unavailable';
+                    }
+                }
+                return new WP_Error($code, sanitize_text_field($data['message']), $error);
             }
+        }
+
+        if ($path === '/connection-test' && !is_wp_error($response)) {
+            return new WP_Error('support_probe_failed', '', [
+                'status' => wp_remote_retrieve_response_code($response),
+                'stage' => 'probe_failed',
+            ]);
         }
 
         return new WP_Error(

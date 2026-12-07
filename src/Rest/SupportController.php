@@ -34,6 +34,9 @@ final class SupportController implements BootableInterface
     {
         add_action('admin_post_publishpress_hub_support_attachment', [$this, 'downloadAttachment']);
         add_action(SupportTicketService::REFRESH_UNREAD_HOOK, [$this->tickets, 'refreshUnreadCounts']);
+        $this->addRoute('/support/connection-test', WP_REST_Server::CREATABLE, 'testConnection', [
+            'family' => ['type' => 'string', 'sanitize_callback' => 'sanitize_key'],
+        ]);
         $this->addRoute('/support/tickets', WP_REST_Server::READABLE, 'listThreads', [
             'page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1000000, 'default' => 1],
         ]);
@@ -67,6 +70,11 @@ final class SupportController implements BootableInterface
     public function checkPermissions(): bool
     {
         return current_user_can(HubAccessService::CAPABILITY);
+    }
+
+    public function testConnection(WP_REST_Request $request): array
+    {
+        return $this->tickets->testConnection((string) $request->get_param('family'));
     }
 
     public function listThreads(WP_REST_Request $request)
