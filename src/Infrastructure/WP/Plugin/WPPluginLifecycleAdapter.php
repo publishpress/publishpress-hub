@@ -334,26 +334,7 @@ class WPPluginLifecycleAdapter
         // If wp_update_plugins returns an error, we still try to proceed
         // as the update information might already be cached
 
-        // Verify the plugin has an update available
-        $updates = get_plugin_updates();
-        if (empty($updates) || !isset($updates[$pluginPath])) {
-            $this->primePluginUpdateTransient($pluginPath, $updateInfo);
-            $updates = get_plugin_updates();
-
-            if (empty($updates) || !isset($updates[$pluginPath])) {
-                throw new RuntimeException(
-                    esc_html__('No update available for this plugin', 'publishpress-hub')
-                );
-            }
-        }
-
-        // Ensure the update information is properly structured
-        $updateInfo = $updates[$pluginPath];
-        if (!is_object($updateInfo) || !isset($updateInfo->update)) {
-            throw new RuntimeException(
-                esc_html__('Invalid update information for this plugin', 'publishpress-hub')
-            );
-        }
+        $updateInfo = $this->resolvePluginUpdate($pluginPath, $updateInfo);
 
         // Create a silent skin for the upgrader to avoid requiring admin functions
         $skin = new class extends \WP_Upgrader_Skin {
@@ -413,6 +394,63 @@ class WPPluginLifecycleAdapter
         }
 
         return true;
+    }
+
+    /**
+     * Find the WordPress update entry for a plugin, using Hub's update information when needed.
+     *
+     * WordPress can hold an entry with an empty package, for example one an EDD updater cached
+     * before the license was activated. REST requests rarely refresh that entry, so it is
+     * replaced with Hub's license-backed information the same way a missing entry is.
+     *
+     * @param string $pluginPath The plugin path.
+     * @param array<string, mixed>|null $updateInfo The Hub-detected update information.
+     * @return object The plugin data returned by get_plugin_updates(), with an `update` property.
+     * @throws RuntimeException
+     * @since 1.2.1
+     */
+    private function resolvePluginUpdate(string $pluginPath, ?array $updateInfo): object
+    {
+        $plugin = $this->findPluginUpdate($pluginPath);
+
+        if ($plugin === null || $this->getPluginUpdatePackage($plugin) === '') {
+            $this->primePluginUpdateTransient($pluginPath, $updateInfo);
+            $plugin = $this->findPluginUpdate($pluginPath) ?? $plugin;
+        }
+
+        if ($plugin === null) {
+            throw new RuntimeException(
+                esc_html__('No update available for this plugin', 'publishpress-hub')
+            );
+        }
+
+        if (!is_object($plugin) || !isset($plugin->update)) {
+            throw new RuntimeException(
+                esc_html__('Invalid update information for this plugin', 'publishpress-hub')
+            );
+        }
+
+        return $plugin;
+    }
+
+    /**
+     * @return mixed The get_plugin_updates() entry for the plugin, or null when there is none.
+     */
+    private function findPluginUpdate(string $pluginPath)
+    {
+        return get_plugin_updates()[$pluginPath] ?? null;
+    }
+
+    /**
+     * @param mixed $plugin A get_plugin_updates() entry.
+     */
+    private function getPluginUpdatePackage($plugin): string
+    {
+        if (!is_object($plugin) || !isset($plugin->update) || !is_object($plugin->update)) {
+            return '';
+        }
+
+        return is_string($plugin->update->package ?? null) ? $plugin->update->package : '';
     }
 
     /**
