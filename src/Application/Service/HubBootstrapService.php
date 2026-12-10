@@ -150,6 +150,11 @@ class HubBootstrapService implements BootableInterface
                 continue;
             }
 
+            // The access check can fail at load and pass here when another plugin grants the capability later.
+            if (!$service->isLoaded()) {
+                continue;
+            }
+
             $service->init();
         }
     }
