@@ -430,6 +430,17 @@ export const SupportPage = () => {
         runAction(() => loadThread(id));
     };
 
+    const copyConnectionDetails = async (details) => {
+        let copyFeedback;
+        try {
+            await navigator.clipboard.writeText(details);
+            copyFeedback = __('Connection details copied.', 'publishpress-hub');
+        } catch {
+            copyFeedback = __('Copy the details manually from the text above.', 'publishpress-hub');
+        }
+        setNotice((current) => current?.details === details ? { ...current, copyFeedback } : current);
+    };
+
     const testConnection = async () => {
         setIsTestingConnection(true);
         await runAction(async () => {
@@ -438,18 +449,36 @@ export const SupportPage = () => {
                 method: 'POST',
                 data: { family },
             });
-            const message = result.item_id
-                ? sprintf(
-                    // translators: 1: Site URL, 2: EDD product ID, 3: EDD result, 4: Support result, 5: HTTP status.
-                    __('%1$s (item %2$d). EDD: %3$s. Licensed Support: %4$s (HTTP %5$d).', 'publishpress-hub'),
-                    result.site,
-                    result.item_id,
-                    result.edd,
-                    result.support,
-                    result.http_status
-                )
-                : __('No stored license is available for this connection test.', 'publishpress-hub');
-            setNotice({ status: result.support === 'authorized' ? 'success' : 'warning', message });
+            if (result.support === 'authorized') {
+                setNotice({
+                    status: 'success',
+                    message: __('Your site is connected to PublishPress Support. You can submit a ticket.', 'publishpress-hub'),
+                });
+                return;
+            }
+
+            const messages = {
+                no_stored_license: __('Activate a PublishPress license on this site, then test the connection again.', 'publishpress-hub'),
+                rate_limited: __('Too many connection tests were run. Wait a few minutes and try again.', 'publishpress-hub'),
+                transport_error: __('Your site could not reach PublishPress Support. Try again in a few minutes.', 'publishpress-hub'),
+                license_not_recognized: __('PublishPress Support could not verify the license used in this test.', 'publishpress-hub'),
+                license_inactive: __('The license used in this test is inactive. Check its status and try again.', 'publishpress-hub'),
+                site_inactive: __('The license used in this test is not active for this site.', 'publishpress-hub'),
+                product_mismatch: __('PublishPress Support could not verify that this license covers the tested plugin.', 'publishpress-hub'),
+            };
+
+            setNotice({
+                status: 'warning',
+                message: messages[result.edd === 'no_stored_license' ? result.edd : result.support]
+                    || __('The connection test failed. Try again, or share the technical details with PublishPress Support.', 'publishpress-hub'),
+                details: result.item_id ? JSON.stringify({
+                    site: result.site,
+                    item_id: result.item_id,
+                    edd: result.edd,
+                    support: result.support,
+                    http_status: result.http_status,
+                }, null, 2) : null,
+            });
         });
         setIsTestingConnection(false);
     };
@@ -490,6 +519,16 @@ export const SupportPage = () => {
                 {notice && !notice.placement && (
                     <Notice status={notice.status} onRemove={() => setNotice(null)}>
                         {notice.message}
+                        {notice.details && (
+                            <details>
+                                <summary>{__('Technical details', 'publishpress-hub')}</summary>
+                                <pre>{notice.details}</pre>
+                                <Button variant="secondary" onClick={() => copyConnectionDetails(notice.details)}>
+                                    {__('Copy technical details', 'publishpress-hub')}
+                                </Button>
+                                {notice.copyFeedback && <p role="status">{notice.copyFeedback}</p>}
+                            </details>
+                        )}
                     </Notice>
                 )}
                 <Card className={support?.licensed && !isComposing && support.ids.length

@@ -1,5 +1,17 @@
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project adheres to [Semantic Versioning](http://semver.org/).
 
+[1.2.1] - 07 December, 2026
+
+- Added: Open and reply to support tickets from the Hub, #334.
+- Added: View usage statistics from supported PublishPress plugins in the Hub, #270.
+- Added: See recent license connection failures in Settings, with timestamps and an option to clear the history, #210.
+- Added: See how many PublishPress plugin updates are available from the WordPress admin menu, #317.
+- Fixed: Prevent large HTTP debug logs from exhausting site memory, #333.
+- Fixed: Add space between the spinner and the Uninstalling label, #324.
+- Fixed: Give the penguin illustration on the welcome page a transparent background, #292.
+- Fixed: Clean up rewrite rules when the Hub is deactivated and report errors when license expiration data fails to sync, #294.
+- Improved: Reduce duplicate external requests so repeated lookups can load faster, #295.
+
 [1.2.0] - 19 November, 2026
 
 - Fixed: Define the Composer unit-test command used by the release workflow.
