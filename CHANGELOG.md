@@ -1,6 +1,6 @@
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project adheres to [Semantic Versioning](http://semver.org/).
 
-[1.2.1] - 07 December, 2026
+[1.2.1] - 14 December, 2026
 
 - Added: Open and reply to support tickets from the Hub, #334.
 - Added: View usage statistics from supported PublishPress plugins in the Hub, #270.
@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 - Fixed: Add space between the spinner and the Uninstalling label, #324.
 - Fixed: Give the penguin illustration on the welcome page a transparent background, #292.
 - Fixed: Clean up rewrite rules when the Hub is deactivated and report errors when license expiration data fails to sync, #294.
+- Fixed: Updating a Pro plugin from Hub > Plugins fails with "Update package not available", #349
 - Improved: Reduce duplicate external requests so repeated lookups can load faster, #295.
 
 [1.2.0] - 19 November, 2026
