@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace PublishPress\Hub\Infrastructure\License\Handlers;
 
-use stdClass;
 use PublishPress\Hub\Infrastructure\License\Contract\LicenseOptionHandlerInterface;
 use PublishPress\Hub\Infrastructure\WP\Options\Contract\WPOptionsAdapterInterface;
 
@@ -57,7 +56,7 @@ class SerializedArrayHandler implements LicenseOptionHandlerInterface
      */
     public function storeLicenseKey(int $downloadId, string $licenseKey): void
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             $currentValue = [];
@@ -78,7 +77,7 @@ class SerializedArrayHandler implements LicenseOptionHandlerInterface
      */
     public function storeLicenseStatus(int $downloadId, bool $isLicenseValid): void
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             $currentValue = [];
@@ -100,13 +99,15 @@ class SerializedArrayHandler implements LicenseOptionHandlerInterface
      */
     public function getLicenseKey(int $downloadId): ?string
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             return null;
         }
 
-        return $currentValue[$this->licenseKeyKey] ?? null;
+        $licenseKey = $currentValue[$this->licenseKeyKey] ?? null;
+
+        return is_string($licenseKey) && $licenseKey !== '' ? $licenseKey : null;
     }
 
     /**
@@ -118,13 +119,13 @@ class SerializedArrayHandler implements LicenseOptionHandlerInterface
      */
     public function getLicenseStatus(int $downloadId): bool
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             return false;
         }
 
-        return $currentValue[$this->licenseStatusKey] === $this->licenseStatusValid;
+        return ($currentValue[$this->licenseStatusKey] ?? null) === $this->licenseStatusValid;
     }
 
     /**
@@ -136,7 +137,7 @@ class SerializedArrayHandler implements LicenseOptionHandlerInterface
      */
     public function storeLicenseExpirationDate(int $downloadId, ?string $expirationDate): void
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             $currentValue = [];
@@ -156,7 +157,7 @@ class SerializedArrayHandler implements LicenseOptionHandlerInterface
      */
     public function getLicenseExpirationDate(int $downloadId): ?string
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             return null;
@@ -173,7 +174,7 @@ class SerializedArrayHandler implements LicenseOptionHandlerInterface
      */
     public function remove(int $downloadId): void
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             return;
@@ -184,5 +185,13 @@ class SerializedArrayHandler implements LicenseOptionHandlerInterface
         unset($currentValue[$this->licenseExpirationKey]);
 
         $this->optionsAdapter->updateOption($this->optionName, $currentValue);
+    }
+
+    private function getStoredOptions(): array
+    {
+        $value = $this->optionsAdapter->getOption($this->optionName);
+
+        // Shared license-screen resets can write an object instead of the plugin's array.
+        return is_array($value) || is_object($value) ? (array) $value : [];
     }
 }

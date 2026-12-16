@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace PublishPress\Hub\Infrastructure\License;
 
 use PublishPress\Hub\Infrastructure\License\Handlers\RawStringHandler;
+use PublishPress\Hub\Infrastructure\License\Handlers\GroupedLicenseHandler;
 use PublishPress\Hub\Infrastructure\License\Handlers\SerializedArrayHandler;
 use PublishPress\Hub\Infrastructure\License\Handlers\SerializedObjectHandler;
 
@@ -22,19 +23,23 @@ use PublishPress\Hub\Infrastructure\License\Handlers\SerializedObjectHandler;
 
 return [
     'cart' => [
-        RawStringHandler::class,
-        '_sc_pro_license_key',
-        '_sc_pro_license_status',
+        GroupedLicenseHandler::class,
+        '_ppcart_pro_license',
+        [
+            ['_ppcart_pro_license_key', '_ppcart_pro_license_status'],
+            ['_sc_pro_license_key', '_sc_pro_license_status'],
+        ],
     ],
     'taxonomies' => [
-        RawStringHandler::class,
-        'taxopress_license_key',
-        'taxopress_license_status',
+        GroupedLicenseHandler::class,
+        'taxopress_license',
+        [['taxopress_license_key', 'taxopress_license_status']],
     ],
     'tag-groups' => [
-        RawStringHandler::class,
-        'tag_groups_license_key',
-        'tag_groups_license_status',
+        GroupedLicenseHandler::class,
+        'tag_groups_license',
+        [['tag_groups_license_key', 'tag_groups_license_status']],
+        true,
     ],
     'checklists' => [
         SerializedObjectHandler::class,
@@ -49,9 +54,9 @@ return [
         'multiple_authors_multiple_authors_options',
     ],
     'blocks' => [
-        RawStringHandler::class,
-        'advgb_pro_license_key',
-        'advgb_pro_license_status'
+        GroupedLicenseHandler::class,
+        'advgb_pro_license',
+        [['advgb_pro_license_key', 'advgb_pro_license_status']],
     ],
     'capabilities' => [
         SerializedArrayHandler::class,
@@ -75,14 +80,14 @@ return [
         'rvy_edd_key',
     ],
     'series' => [
-        RawStringHandler::class,
-        'ppseries_license_key',
-        'ppseries_license_status',
+        GroupedLicenseHandler::class,
+        'ppseries_license',
+        [['ppseries_license_key', 'ppseries_license_status']],
     ],
     'shortlinks' => [
-        RawStringHandler::class,
-        'publishpress_shortlinks_pro_license_key',
-        'publishpress_shortlinks_pro_license_status',
+        GroupedLicenseHandler::class,
+        'publishpress_shortlinks_pro_license',
+        [['publishpress_shortlinks_pro_license_key', 'publishpress_shortlinks_pro_license_status']],
     ],
     'statuses' => [
         SerializedArrayHandler::class,
