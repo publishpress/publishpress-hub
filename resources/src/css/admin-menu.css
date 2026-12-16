@@ -8,6 +8,20 @@
  * @since 1.0.0
  */
 
+#wpadminbar #wp-admin-bar-pp-hub-unread-support.is-empty {
+    display: none;
+}
+
+#wpadminbar #wp-admin-bar-pp-hub-unread-support > .ab-item,
+#wpadminbar #wp-admin-bar-pp-hub-unread-support .ab-icon::before {
+    color: #f7c75f;
+}
+
+#wpadminbar #wp-admin-bar-pp-hub-unread-support .ab-icon::before {
+    content: '\f125';
+    top: 3px;
+}
+
 #toplevel_page_publishpress-hub .wp-menu-image img {
     opacity: 1;
     width: 20px;

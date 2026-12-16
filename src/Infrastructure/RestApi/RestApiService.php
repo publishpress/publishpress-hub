@@ -205,6 +205,10 @@ class RestApiService implements RestApiServiceInterface, BootableInterface
                 $response = call_user_func($callback, $request);
             }
 
+            if (is_wp_error($response)) {
+                return $response;
+            }
+
             return $this->createSuccessResponse($response);
         } catch (WithContextInterface $e) {
             // Sanitize the message for client consumption

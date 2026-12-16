@@ -39,10 +39,12 @@ use PublishPress\Hub\Application\Service\PluginStatus\PluginStatusService;
 use PublishPress\Hub\Application\Service\VersionService;
 use PublishPress\Hub\Application\UseCase\Plugin\ActivateLicenseUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\ClearDebugLogUseCase;
+use PublishPress\Hub\Application\UseCase\Settings\ClearLicenseConnectionHistoryUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetDebugLogUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetDiagnosticsSettingsUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\GetSiteHealthReportUseCase;
 use PublishPress\Hub\Application\UseCase\Settings\UpdateDiagnosticsSettingsUseCase;
+use PublishPress\Hub\Application\UseCase\Settings\UpdateUsageSettingsUseCase;
 use PublishPress\Hub\Infrastructure\Debug\DebugLogService;
 use PublishPress\Hub\Application\UseCase\Plugin\ChangePluginActivationUseCase;
 use PublishPress\Hub\Application\UseCase\Plugin\DeactivateLicenseUseCase;
@@ -61,6 +63,7 @@ use PublishPress\Hub\Infrastructure\AdminMenu\AdminMenuService;
 use PublishPress\Hub\Infrastructure\Cache\CacheService;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\EddSubscriptionAdapter;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseActivationService;
+use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseConnectionDiagnostics;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseDeactivationService;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseInfoService;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseStatusValidator;
@@ -83,9 +86,15 @@ use PublishPress\Hub\Admin\Page\ComponentsShowcaseController;
 use PublishPress\Hub\Admin\Page\McpPageController;
 use PublishPress\Hub\Admin\Page\PluginsDashboardController;
 use PublishPress\Hub\Admin\Page\SettingsPageController;
+use PublishPress\Hub\Admin\Page\UsagePageController;
+use PublishPress\Hub\Application\Service\Usage\UsageService;
 use PublishPress\Hub\Admin\Page\WelcomePageController;
 use PublishPress\Hub\Rest\McpController;
 use PublishPress\Hub\Rest\SettingsController;
+use PublishPress\Hub\Rest\SupportController;
+use PublishPress\Hub\Admin\Page\SupportPageController;
+use PublishPress\Hub\Application\Service\Support\SupportTicketService;
+use PublishPress\Hub\Infrastructure\Support\SupportProxyClient;
 use PublishPress\Hub\Infrastructure\Container\AbstractDependencies;
 use PublishPress\Hub\Infrastructure\Hooks\AbstractHooks;
 use PublishPress\Hub\Infrastructure\License\Handler\LicenseValidationActionHandler;
@@ -193,7 +202,9 @@ return [
 
     AbstractDependencies::ADMIN_MENU_SERVICE =>
         fn(ContainerInterface $container) => new AdminMenuService(
-            $container->get(AbstractDependencies::ASSET_SERVICE)
+            $container->get(AbstractDependencies::ASSET_SERVICE),
+            $container->get(AbstractDependencies::LIST_PLUGINS_USE_CASE),
+            $container->get(AbstractDependencies::SUPPORT_TICKET_SERVICE)
         ),
 
     AbstractDependencies::ADMIN_VIEW_SERVICE =>
@@ -285,6 +296,13 @@ return [
             $container->get(AbstractDependencies::PLUGIN_FAMILY_REPOSITORY)
         ),
 
+    AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS =>
+        fn(ContainerInterface $container) => new LicenseConnectionDiagnostics(
+            $container->get(AbstractDependencies::OPTIONS_ADAPTER),
+            $container->get(AbstractDependencies::DEBUG_LOG_SERVICE),
+            $container->get(AbstractDependencies::PLUGIN_VERSION)
+        ),
+
     AbstractDependencies::LICENSE_ACTIVATION_SERVICE =>
         function (ContainerInterface $container) {
             $eddSubscriptionApiUrl = $container->get(AbstractDependencies::EDD_SUBSCRIPTION_API_URL);
@@ -309,7 +327,8 @@ return [
                 $siteUrl,
                 $container->get(AbstractDependencies::REMOTE_SERVICE),
                 $container->get(AbstractDependencies::CACHE_SERVICE),
-                $requestHeaders
+                $requestHeaders,
+                $container->get(AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS)
             );
         },
 
@@ -337,7 +356,8 @@ return [
                 $siteUrl,
                 $container->get(AbstractDependencies::REMOTE_SERVICE),
                 $container->get(AbstractDependencies::CACHE_SERVICE),
-                $requestHeaders
+                $requestHeaders,
+                $container->get(AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS)
             );
         },
 
@@ -368,7 +388,8 @@ return [
                 $siteUrl,
                 $container->get(AbstractDependencies::REMOTE_SERVICE),
                 $container->get(AbstractDependencies::CACHE_SERVICE),
-                $requestHeaders
+                $requestHeaders,
+                $container->get(AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS)
             );
         },
 
@@ -395,7 +416,8 @@ return [
                 $eddSubscriptionApiUrl,
                 $siteUrl,
                 $container->get(AbstractDependencies::REMOTE_SERVICE),
-                $requestHeaders
+                $requestHeaders,
+                $container->get(AbstractDependencies::LICENSE_CONNECTION_DIAGNOSTICS)
             );
         },
 
@@ -463,10 +485,13 @@ return [
             $servicesToInit[] = $container->get(AbstractDependencies::MCP_CONNECTION_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::WORDPRESS_ABILITIES_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::MCP_PAGE_CONTROLLER);
+            $servicesToInit[] = $container->get(AbstractDependencies::SUPPORT_PAGE_CONTROLLER);
+            $servicesToInit[] = $container->get(AbstractDependencies::USAGE_PAGE_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::SETTINGS_PAGE_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_PLUGINS_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_SETTINGS_CONTROLLER);
+            $servicesToInit[] = $container->get(AbstractDependencies::REST_API_SUPPORT_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::REST_API_MCP_CONTROLLER);
             $servicesToInit[] = $container->get(AbstractDependencies::LICENSE_VALIDATION_BOOTSTRAP_SERVICE);
             $servicesToInit[] = $container->get(AbstractDependencies::ACTIVATION_REDIRECT_SERVICE);
@@ -672,6 +697,45 @@ return [
             $container->get(AbstractDependencies::ASSET_SERVICE)
         ),
 
+    AbstractDependencies::SUPPORT_PAGE_CONTROLLER =>
+        fn(ContainerInterface $container) => new SupportPageController(
+            $container->get(AbstractDependencies::ADMIN_VIEW_SERVICE),
+            $container->get(AbstractDependencies::ADMIN_MENU_SERVICE),
+            $container->get(AbstractDependencies::ASSET_SERVICE)
+        ),
+
+    AbstractDependencies::SUPPORT_TICKET_SERVICE =>
+        fn(ContainerInterface $container) => new SupportTicketService(
+            $container->get(AbstractDependencies::LICENSE_MANAGEMENT_SERVICE),
+            $container->get(AbstractDependencies::PLUGIN_FAMILY_REPOSITORY),
+            new SupportProxyClient(
+                $container->get(AbstractDependencies::EDD_SUBSCRIPTION_API_URL),
+                $container->get(AbstractDependencies::DEBUG_LOG_SERVICE)
+            ),
+            $container->get(AbstractDependencies::PLUGIN_STATUS_SERVICE)
+        ),
+
+    AbstractDependencies::REST_API_SUPPORT_CONTROLLER =>
+        fn(ContainerInterface $container) => new SupportController(
+            $container->get(AbstractDependencies::HUB_REST_API_NAMESPACE),
+            $container->get(AbstractDependencies::REST_API_SERVICE),
+            $container->get(AbstractDependencies::SUPPORT_TICKET_SERVICE)
+        ),
+
+    AbstractDependencies::USAGE_SERVICE =>
+        fn(ContainerInterface $container) => new UsageService(
+            $container->get(AbstractDependencies::PLUGIN_FAMILY_REPOSITORY),
+            $container->get(AbstractDependencies::OPTIONS_ADAPTER)
+        ),
+
+    AbstractDependencies::USAGE_PAGE_CONTROLLER =>
+        fn(ContainerInterface $container) => new UsagePageController(
+            $container->get(AbstractDependencies::ADMIN_VIEW_SERVICE),
+            $container->get(AbstractDependencies::ADMIN_MENU_SERVICE),
+            $container->get(AbstractDependencies::ASSET_SERVICE),
+            $container->get(AbstractDependencies::USAGE_SERVICE)
+        ),
+
     AbstractDependencies::SETTINGS_PAGE_CONTROLLER =>
         fn(ContainerInterface $container) => new SettingsPageController(
             $container->get(AbstractDependencies::ADMIN_VIEW_SERVICE),
@@ -720,6 +784,11 @@ return [
             $container->get(AbstractDependencies::PLUGIN_VERSION)
         ),
 
+    AbstractDependencies::UPDATE_USAGE_SETTINGS_USE_CASE =>
+        fn(ContainerInterface $container) => new UpdateUsageSettingsUseCase(
+            $container->get(AbstractDependencies::OPTIONS_ADAPTER)
+        ),
+
     AbstractDependencies::REST_API_SETTINGS_CONTROLLER =>
         fn(ContainerInterface $container) => new SettingsController(
             $container->get(AbstractDependencies::HUB_REST_API_NAMESPACE),
@@ -728,7 +797,9 @@ return [
             $container->get(AbstractDependencies::UPDATE_DIAGNOSTICS_SETTINGS_USE_CASE),
             $container->get(AbstractDependencies::GET_DEBUG_LOG_USE_CASE),
             $container->get(AbstractDependencies::CLEAR_DEBUG_LOG_USE_CASE),
-            $container->get(AbstractDependencies::GET_SITE_HEALTH_REPORT_USE_CASE)
+            $container->get(AbstractDependencies::GET_SITE_HEALTH_REPORT_USE_CASE),
+            $container->get(AbstractDependencies::UPDATE_USAGE_SETTINGS_USE_CASE),
+            new ClearLicenseConnectionHistoryUseCase($container->get(AbstractDependencies::OPTIONS_ADAPTER))
         ),
 
     // Rest API Services

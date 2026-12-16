@@ -13,6 +13,8 @@ module.exports = {
         "plugins-dashboard": `${assetsBasePath}/jsx/plugins-dashboard.jsx`,
         "welcome-page": `${assetsBasePath}/jsx/welcome-page.jsx`,
         "settings-page": `${assetsBasePath}/jsx/settings-page.jsx`,
+        "support-page": `${assetsBasePath}/jsx/support-page.jsx`,
+        "support-page-styles": `${assetsBasePath}/css/support-page.css`,
         "i18n": `${assetsBasePath}/jsx/i18n.jsx`,
         "components-showcase": `${assetsBasePath}/jsx/components-showcase.jsx`,
         "mcp-page": `${assetsBasePath}/jsx/mcp-page.jsx`,

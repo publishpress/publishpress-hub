@@ -9,17 +9,44 @@
  */
 
 import { memo, useState } from '@wordpress/element';
-import { ToggleControl, Notice } from '@wordpress/components';
+import { Button, ToggleControl, Notice } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
 
 import { __ } from '@publishpress-hub/i18n';
 
-const { debugModeEnabled: initialDebugMode } = window.ppHubSettingsPageConfig || {};
+const {
+    debugModeEnabled: initialDebugMode,
+    licenseConnectionFailures = [],
+    licenseConnectionDisplayTimes = [],
+} = window.ppHubSettingsPageConfig || {};
+
+
 
 const DiagnosticsTabComponent = () => {
     const [debugMode, setDebugMode] = useState(Boolean(initialDebugMode));
     const [isSaving, setIsSaving] = useState(false);
     const [notice, setNotice] = useState(null);
+    const [failures, setFailures] = useState(licenseConnectionFailures);
+    const [isClearing, setIsClearing] = useState(false);
+
+    const clearHistory = async () => {
+        setIsClearing(true);
+        setNotice(null);
+        try {
+            await apiFetch({
+                path: '/publishpress-hub/v1/settings/license-connection-history/clear',
+                method: 'POST',
+            });
+            setFailures([]);
+        } catch {
+            setNotice({
+                status: 'error',
+                message: __('Could not clear license connection history.', 'publishpress-hub'),
+            });
+        } finally {
+            setIsClearing(false);
+        }
+    };
 
     const handleDebugModeChange = async (newValue) => {
         setIsSaving(true);
@@ -65,6 +92,42 @@ const DiagnosticsTabComponent = () => {
                     {notice.message}
                 </Notice>
             )}
+
+            <div className="pp-hub-diagnostics-tab__section">
+                <h2 className="pp-hub-diagnostics-tab__section-title">
+                    {__('Recent license connection failures', 'publishpress-hub')}
+                </h2>
+                {failures.length === 0 ? (
+                    <p>{__('No license connection failures recorded.', 'publishpress-hub')}</p>
+                ) : (
+                    <div className="pp-hub-diagnostics-tab__failure-history">
+                        <ul>
+                            {failures.map((record, index) => (
+                                <li key={index}>
+                                    <details>
+                                        <summary>
+                                            <time dateTime={record.time_utc}>{licenseConnectionDisplayTimes[index] || record.time_utc}</time>
+                                            {' ('}{record.edd_action}, {record.class}{')'}
+                                        </summary>
+                                        <pre>{JSON.stringify(record, null, 2)}</pre>
+                                    </details>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="pp-hub-diagnostics-tab__failure-actions">
+                            <Button
+                                variant="secondary"
+                                isDestructive
+                                isBusy={isClearing}
+                                disabled={isClearing}
+                                onClick={clearHistory}
+                            >
+                                {__('Clear failure history', 'publishpress-hub')}
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </div>
 
             <div className="pp-hub-diagnostics-tab__section">
                 <h2 className="pp-hub-diagnostics-tab__section-title">

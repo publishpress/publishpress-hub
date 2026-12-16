@@ -16,10 +16,11 @@ export const AdminPageLayout = ({
     logoUrl,
     children,
     titleChildren,
+    showSupportLink,
 }) => {
     return (
         <div className="pp-hub-admin-page-layout">
-            <AdminPageHeader logoUrl={logoUrl} />
+            <AdminPageHeader logoUrl={logoUrl} showSupportLink={showSupportLink} />
             <AdminPageContainer>
                 {title && (
                     <div className="pp-hub-admin-page-layout__title-container">

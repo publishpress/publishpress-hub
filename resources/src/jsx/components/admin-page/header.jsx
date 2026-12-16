@@ -22,7 +22,8 @@ const LOGO_TEXT = "Hub";
 const AdminPageHeaderComponent = ({
     logoUrl,
     children,
-    compact = false
+    compact = false,
+    showSupportLink = true,
 }) => {
     // Memoize the header class computation
     const headerClass = useMemo(() => {
@@ -40,15 +41,18 @@ const AdminPageHeaderComponent = ({
             <div className="pp-hub-admin-page-header__content">
                 {children}
             </div>
-            <div className="pp-hub-admin-page-header__actions">
-                <Button
-                    variant='secondary'
-                    href='https://publishpress.com/publishpress-support/'
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    icon='editor-help'
-                >{__('Get Support', 'publishpress-hub')}</Button>
-            </div>
+            {showSupportLink && (
+                <div className="pp-hub-admin-page-header__actions">
+                    <Button
+                        variant="secondary"
+                        href="admin.php?page=publishpress-hub-support"
+                        target="_self"
+                        icon="editor-help"
+                    >
+                        {__('Get Support', 'publishpress-hub')}
+                    </Button>
+                </div>
+            )}
         </div>
     );
 };

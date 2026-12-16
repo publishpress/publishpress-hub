@@ -16,9 +16,11 @@ namespace PublishPress\Hub\Admin\Page;
 
 use PublishPress\Hub\Application\Contract\BootableInterface;
 use PublishPress\Hub\Application\Service\Access\HubAccessService;
+use PublishPress\Hub\Application\Service\Usage\UsageService;
 use PublishPress\Hub\Application\Traits\BootableTrait;
 use PublishPress\Hub\Infrastructure\AdminMenu\Contract\AdminMenuServiceInterface;
 use PublishPress\Hub\Infrastructure\Asset\Contract\AssetServiceInterface;
+use PublishPress\Hub\Infrastructure\Edd\Subscription\LicenseConnectionDiagnostics;
 use PublishPress\Hub\Infrastructure\Hooks\AbstractHooks;
 use PublishPress\Hub\Infrastructure\View\Contract\ViewServiceInterface;
 use PublishPress\Hub\Infrastructure\WP\Options\Contract\WPOptionsAdapterInterface;
@@ -164,6 +166,15 @@ class SettingsPageController implements BootableInterface
             ]
         );
 
+        $failures = LicenseConnectionDiagnostics::getFailures($this->optionsAdapter);
+        $displayTimes = array_map(static function (array $record): string {
+            $raw = $record['time_utc'] ?? '';
+            $timestamp = strtotime($raw);
+            return $timestamp === false
+                ? $raw
+                : wp_date(get_option('date_format') . ' ' . get_option('time_format') . ' T', $timestamp);
+        }, $failures);
+
         $debugModeEnabled = (bool) $this->optionsAdapter->getOption(self::DEBUG_MODE_OPTION, false);
 
         $this->assetService->localizeScript(
@@ -173,6 +184,9 @@ class SettingsPageController implements BootableInterface
                 'logoUrl' => $this->assetService->getPluginAssetUrl('images/publishpress-logo.png'),
                 'apiNonce' => wp_create_nonce('wp_rest'),
                 'debugModeEnabled' => $debugModeEnabled,
+                'licenseConnectionFailures' => $failures,
+                'licenseConnectionDisplayTimes' => $displayTimes,
+                'usageEnabled' => (bool) $this->optionsAdapter->getOption(UsageService::OPTION, true),
             ]
         );
     }

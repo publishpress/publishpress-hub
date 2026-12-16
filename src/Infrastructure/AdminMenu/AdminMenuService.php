@@ -16,7 +16,9 @@ namespace PublishPress\Hub\Infrastructure\AdminMenu;
 
 use PublishPress\Hub\Application\Contract\BootableInterface;
 use PublishPress\Hub\Application\Service\Access\HubAccessService;
+use PublishPress\Hub\Application\Service\Support\SupportTicketService;
 use PublishPress\Hub\Application\Traits\BootableTrait;
+use PublishPress\Hub\Application\UseCase\Plugin\ListPluginsUseCase;
 use PublishPress\Hub\Infrastructure\AdminMenu\Contract\AdminMenuServiceInterface;
 use PublishPress\Hub\Infrastructure\Asset\Contract\AssetServiceInterface;
 use PublishPress\Hub\Infrastructure\Hooks\AbstractHooks;
@@ -34,6 +36,10 @@ class AdminMenuService implements AdminMenuServiceInterface, BootableInterface
 
     private AssetServiceInterface $assetService;
 
+    private ListPluginsUseCase $listPlugins;
+
+    private SupportTicketService $supportTickets;
+
     /**
      * @var array<string, array>
      */
@@ -48,12 +54,18 @@ class AdminMenuService implements AdminMenuServiceInterface, BootableInterface
 
     /**
      * @param AssetServiceInterface $assetService The asset service.
+     * @param ListPluginsUseCase $listPlugins The plugins dashboard use case.
+     * @param SupportTicketService $supportTickets The support ticket service.
      * @since 1.0.0
      */
     public function __construct(
-        AssetServiceInterface $assetService
+        AssetServiceInterface $assetService,
+        ListPluginsUseCase $listPlugins,
+        SupportTicketService $supportTickets
     ) {
         $this->assetService = $assetService;
+        $this->listPlugins = $listPlugins;
+        $this->supportTickets = $supportTickets;
 
         $this->menuPages = [];
         $this->submenuPages = [];
@@ -78,6 +90,7 @@ class AdminMenuService implements AdminMenuServiceInterface, BootableInterface
     protected function onInit(): void
     {
         add_action(AbstractHooks::ACTION_ADMIN_MENU, [$this, 'registerAdminMenu']);
+        add_action('admin_bar_menu', [$this, 'addSupportToolbarNotice'], 90);
     }
 
     /**
@@ -178,6 +191,82 @@ class AdminMenuService implements AdminMenuServiceInterface, BootableInterface
                 $submenuPage['position']
             );
         }
+
+        $this->appendMenuCounts();
+    }
+
+    public function addSupportToolbarNotice(\WP_Admin_Bar $toolbar): void
+    {
+        if (!is_admin() || !current_user_can(HubAccessService::CAPABILITY)) {
+            return;
+        }
+
+        $count = $this->supportTickets->getMenuUnreadCount();
+        /* translators: %s: Number of unread support replies. */
+        $label = _n('%s unread support reply', '%s unread support replies', $count, 'publishpress-hub');
+        $toolbar->add_node([
+            'id' => 'pp-hub-unread-support',
+            'title' => '<span class="ab-icon" aria-hidden="true"></span><span class="pp-hub-toolbar-label">'
+                . esc_html(sprintf($label, number_format_i18n($count))) . '</span>',
+            'href' => admin_url('admin.php?page=publishpress-hub-support'),
+            'meta' => ['class' => $count ? 'pp-hub-unread-support' : 'pp-hub-unread-support is-empty'],
+        ]);
+    }
+
+    private function appendMenuCounts(): void
+    {
+        global $menu, $submenu;
+
+        $updates = HubAccessService::canUpdatePlugins() ? $this->listPlugins->countAvailableUpdates() : 0;
+        $unread = current_user_can(HubAccessService::CAPABILITY) ? $this->supportTickets->getMenuUnreadCount() : 0;
+        $updateBadge = $this->renderMenuCount($updates, 'plugins');
+        $supportBadge = $this->renderMenuCount($unread, 'support');
+
+        foreach ($menu as $position => $item) {
+            if ($item[2] === self::MENU_SLUG) {
+                $menu[$position][0] .= $this->renderMenuCount($updates + $unread, 'combined', $updates);
+                break;
+            }
+        }
+
+        foreach ($submenu[self::MENU_SLUG] ?? [] as $position => $item) {
+            if ($item[2] === 'publishpress-hub-support') {
+                $submenu[self::MENU_SLUG][$position][0] .= $supportBadge;
+            } elseif (
+                $item[2] === 'publishpress-hub-plugins-dashboard'
+                || ($this->mainMenuPageSlug === 'publishpress-hub-plugins-dashboard' && $item[2] === self::MENU_SLUG)
+            ) {
+                $submenu[self::MENU_SLUG][$position][0] .= $updateBadge;
+            }
+        }
+    }
+
+    private function renderMenuCount(int $count, string $kind, int $updates = 0): string
+    {
+        switch ($kind) {
+            case 'plugins':
+                /* translators: %s: Number of plugin updates. */
+                $label = _n('%s plugin update', '%s plugin updates', $count, 'publishpress-hub');
+                break;
+            case 'support':
+                /* translators: %s: Number of unread support replies. */
+                $label = _n('%s unread support reply', '%s unread support replies', $count, 'publishpress-hub');
+                break;
+            default:
+                /* translators: %s: Combined number of plugin updates and unread replies. */
+                $label = _n('%s Hub notification', '%s Hub notifications', $count, 'publishpress-hub');
+                break;
+        }
+
+        return sprintf(
+            ' <span class="update-plugins pp-hub-menu-count" data-pp-hub-count="%1$s" data-updates="%2$d"%3$s>'
+            . '<span aria-hidden="true">%4$s</span><span class="screen-reader-text">%5$s</span></span>',
+            esc_attr($kind),
+            $updates,
+            $count > 0 ? '' : ' hidden style="display:none"',
+            esc_html(number_format_i18n($count)),
+            esc_html(sprintf($label, number_format_i18n($count)))
+        );
     }
 
     /**

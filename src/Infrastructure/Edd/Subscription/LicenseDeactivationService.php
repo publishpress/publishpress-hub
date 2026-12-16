@@ -16,8 +16,10 @@ namespace PublishPress\Hub\Infrastructure\Edd\Subscription;
 
 use PublishPress\Hub\Domain\Plugin\Exception\LicenseDeactivationException;
 use PublishPress\Hub\Domain\Plugin\Exception\LicenseServerInvalidResponseException;
+use PublishPress\Hub\Infrastructure\Debug\DebugLogService;
 use PublishPress\Hub\Infrastructure\Edd\Subscription\Contract\LicenseDeactivationServiceInterface;
 use PublishPress\Hub\Infrastructure\Remote\Contract\RemoteServiceInterface;
+use PublishPress\Hub\Infrastructure\WP\Options\WPOptionsAdapter;
 
 \defined('ABSPATH') || exit;
 
@@ -28,6 +30,8 @@ class LicenseDeactivationService implements LicenseDeactivationServiceInterface
     private string $siteUrl;
 
     private RemoteServiceInterface $remoteService;
+
+    private LicenseConnectionDiagnostics $diagnostics;
 
     /**
      * @var array<string, string>
@@ -47,12 +51,19 @@ class LicenseDeactivationService implements LicenseDeactivationServiceInterface
         string $eddSubscriptionApiUrl,
         string $siteUrl,
         RemoteServiceInterface $remoteService,
-        array $requestHeaders
+        array $requestHeaders,
+        ?LicenseConnectionDiagnostics $diagnostics = null
     ) {
         $this->eddSubscriptionApiUrl = $eddSubscriptionApiUrl;
         $this->siteUrl = $siteUrl;
         $this->remoteService = $remoteService;
         $this->requestHeaders = $requestHeaders;
+        $options = new WPOptionsAdapter();
+        $this->diagnostics = $diagnostics ?? new LicenseConnectionDiagnostics(
+            $options,
+            new DebugLogService($options),
+            defined('PUBLISHPRESS_HUB_VERSION') ? PUBLISHPRESS_HUB_VERSION : ''
+        );
     }
 
     /**
@@ -89,54 +100,14 @@ class LicenseDeactivationService implements LicenseDeactivationServiceInterface
             $requestArgs
         );
 
-        if (is_wp_error($response)) {
-            throw new LicenseDeactivationException([
-                'error_message' => esc_html($response->get_error_message()),
-                'operation' => esc_html($operation),
-            ]);
-        }
-
-        $this->handlePossibleInvalidResponse($response, $operation);
-
-        $data = $this->remoteService->getDecodedBodyFromResponse($response);
-
-        if (empty($data)) {
-            throw new LicenseServerInvalidResponseException([
-                'operation' => esc_html($operation),
-            ]);
-        }
+        $data = $this->diagnostics->decode(
+            $response,
+            $this->remoteService,
+            $this->eddSubscriptionApiUrl,
+            $operation,
+            LicenseDeactivationException::class
+        );
 
         return $data;
-    }
-
-    /**
-     * Handle possible invalid response.
-     *
-     * @param array<string, mixed> $response The response.
-     * @param string $operation The operation.
-     * @throws LicenseServerInvalidResponseException
-     * @return void
-     * @since 1.0.0
-     */
-    private function handlePossibleInvalidResponse(array $response, string $operation = ''): void
-    {
-        if ($this->remoteService->getResponseStatusCode($response) === 403) {
-            $rayId = $this->remoteService->getCloudflareRayId($response);
-
-            if ($rayId) {
-                throw new \PublishPress\Hub\Infrastructure\Remote\Exception\RemoteAccessDeniedException([
-                    'cloudflare_ray_id' => esc_html($rayId),
-                    'operation' => esc_html($operation),
-                ]);
-            }
-
-            throw new \PublishPress\Hub\Infrastructure\Remote\Exception\RemoteAccessDeniedException();
-        }
-
-        if ($this->remoteService->getResponseStatusCode($response) !== 200) {
-            throw new LicenseServerInvalidResponseException([
-                'operation' => esc_html($operation),
-            ]);
-        }
     }
 }
