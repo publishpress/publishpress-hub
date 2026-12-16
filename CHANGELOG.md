@@ -1,5 +1,10 @@
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project adheres to [Semantic Versioning](http://semver.org/).
 
+[Unreleased]
+
+- Fixed: Keep Shortlinks, Tag Groups, Cart, Blocks, Series, and Taxonomies license activation in sync with their shared license screens, including older option formats and license resets.
+- Fixed: Accept both array and object license settings after shared license-screen saves and resets for other supported plugins.
+
 [1.2.1] - 14 December, 2026
 
 - Added: Open and reply to support tickets from the Hub, #334.

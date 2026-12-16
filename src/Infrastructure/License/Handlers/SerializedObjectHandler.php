@@ -57,7 +57,7 @@ class SerializedObjectHandler implements LicenseOptionHandlerInterface
      */
     public function storeLicenseKey(int $downloadId, string $licenseKey): void
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             $currentValue = new stdClass();
@@ -78,7 +78,7 @@ class SerializedObjectHandler implements LicenseOptionHandlerInterface
      */
     public function storeLicenseStatus(int $downloadId, bool $isLicenseValid): void
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             $currentValue = new stdClass();
@@ -100,7 +100,7 @@ class SerializedObjectHandler implements LicenseOptionHandlerInterface
      */
     public function getLicenseKey(int $downloadId): ?string
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             return null;
@@ -124,7 +124,7 @@ class SerializedObjectHandler implements LicenseOptionHandlerInterface
      */
     public function getLicenseStatus(int $downloadId): bool
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             return false;
@@ -148,7 +148,7 @@ class SerializedObjectHandler implements LicenseOptionHandlerInterface
      */
     public function storeLicenseExpirationDate(int $downloadId, ?string $expirationDate): void
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             $currentValue = new stdClass();
@@ -168,7 +168,7 @@ class SerializedObjectHandler implements LicenseOptionHandlerInterface
      */
     public function getLicenseExpirationDate(int $downloadId): ?string
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             return null;
@@ -185,7 +185,7 @@ class SerializedObjectHandler implements LicenseOptionHandlerInterface
      */
     public function remove(int $downloadId): void
     {
-        $currentValue = $this->optionsAdapter->getOption($this->optionName);
+        $currentValue = $this->getStoredOptions();
 
         if (empty($currentValue)) {
             return;
@@ -196,5 +196,12 @@ class SerializedObjectHandler implements LicenseOptionHandlerInterface
         unset($currentValue->{$this->licenseExpirationKey});
 
         $this->optionsAdapter->updateOption($this->optionName, $currentValue);
+    }
+
+    private function getStoredOptions(): stdClass
+    {
+        $value = $this->optionsAdapter->getOption($this->optionName);
+
+        return is_array($value) || is_object($value) ? (object) (array) $value : new stdClass();
     }
 }
